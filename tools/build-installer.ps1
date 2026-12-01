@@ -57,7 +57,7 @@ $bw.Flush(); [IO.File]::WriteAllBytes("$build\app.ico", $ico.ToArray())
 
 # ---- Files the widget needs (no tests, no personal config or logs)
 $files = @('widget.ps1', 'widget.xaml', 'taskbar-pill.xaml', 'settings.xaml', 'panel.xaml', 'remind-popup.xaml',
-           'chat-prompt.md', 'clawd-session-prompt.md', 'start-widget.vbs', 'README.md', 'THIRD_PARTY_NOTICES.md') +
+           'chat-prompt.md', 'clawd-session-prompt.md', 'start-widget.vbs', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md') +
          @(Get-ChildItem "$root\lib" -Filter *.ps1 | ForEach-Object { "lib\$($_.Name)" }) +
          @(Get-ChildItem "$root\lib\ported" -Filter *.ps1 | ForEach-Object { "lib\ported\$($_.Name)" }) +
          @(Get-ChildItem "$root\providers" -Filter *.ps1 | ForEach-Object { "providers\$($_.Name)" }) +

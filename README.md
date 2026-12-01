@@ -134,5 +134,8 @@ Copy [`themes/custom-example.json`](./themes/custom-example.json) to e.g. `theme
 ### 3. Adding Another AI App (`providers/<newapp>.ps1`)
 Drop any new `<app>.ps1` file into [`providers/`](./providers/) calling `Register-UsageProvider @{ id = '...'; short = '...'; title = '...'; pillColor = '...'; collect = { ... } }` — `lib/providers.ps1` auto-discovers it on launch.
 
+## Licence
+[MIT](LICENSE). The parts ported from clawd-usage-winwidget keep their original MIT notice in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## Credits
 Based on [clawd-usage-winwidget](https://github.com/Enhed/clawd-usage-winwidget) by Enhed (MIT). Its licence and notice are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Clawd and Claude are Anthropic's; this project is not affiliated with Anthropic.
