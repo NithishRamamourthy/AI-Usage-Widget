@@ -1,0 +1,106 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Widget Customization" WindowStyle="None" AllowsTransparency="True"
+        Background="Transparent" ShowInTaskbar="False" Topmost="True"
+        SizeToContent="WidthAndHeight" ResizeMode="NoResize" WindowStartupLocation="CenterScreen">
+  <Border CornerRadius="10" Background="#FF1A1A1E" BorderBrush="#38FFFFFF" BorderThickness="1"
+          Padding="14,12,14,14" Width="320" Margin="10">
+    <Border.Effect>
+      <DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.6" Color="Black"/>
+    </Border.Effect>
+    <StackPanel>
+      <Grid Margin="0,0,0,10">
+        <TextBlock Text="CUSTOMIZE WIDGET &amp; APPS" FontFamily="Segoe UI" FontSize="10.5"
+                   FontWeight="Bold" Foreground="#FFE4E4E7" VerticalAlignment="Center"/>
+        <TextBlock x:Name="BtnCloseSettings" Text="&#x2715;" FontSize="11" Foreground="#FF8B8B94"
+                   HorizontalAlignment="Right" Cursor="Hand"/>
+      </Grid>
+
+      <TextBlock Text="GLOBAL THEME" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold"
+                 Foreground="#FF8B8B94" Margin="0,0,0,3"/>
+      <ComboBox x:Name="CmbTheme" Margin="0,0,0,8" FontSize="11"/>
+
+      <Grid Margin="0,0,0,8">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,6,0">
+          <TextBlock Text="WINDOW SCALE" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold"
+                     Foreground="#FF8B8B94" Margin="0,0,0,3"/>
+          <ComboBox x:Name="CmbScale" FontSize="11"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Margin="6,0,0,0">
+          <TextBlock Text="WHEN ALL IDLE" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold"
+                     Foreground="#FF8B8B94" Margin="0,0,0,3"/>
+          <ComboBox x:Name="CmbIdle" FontSize="11"/>
+        </StackPanel>
+      </Grid>
+
+      <Border Background="#1FFFFFFF" Height="1" Margin="0,2,0,8"/>
+
+      <TextBlock Text="BEHAVIOUR" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold"
+                 Foreground="#FF8B8B94" Margin="0,0,0,3"/>
+      <Grid Margin="0,0,0,6">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="Pill with auto-hide taskbar" FontSize="11" Foreground="#FFD4D4D8" VerticalAlignment="Center"/>
+        <ComboBox x:Name="CmbAutoHide" Grid.Column="1" Width="140" FontSize="11"/>
+      </Grid>
+      <CheckBox x:Name="ChkOutsideClick" Content="Hide card when I click outside it" Foreground="#FFD4D4D8"
+                FontSize="11" Margin="0,0,0,4"/>
+      <CheckBox x:Name="ChkPillSecond" Content="Show both limits on the pill (e.g. 83·79%)" Foreground="#FFD4D4D8"
+                FontSize="11" Margin="0,0,0,4"/>
+      <CheckBox x:Name="ChkNotify" Content="Notify me near my limits" Foreground="#FFD4D4D8"
+                FontSize="11" Margin="0,0,0,8"/>
+
+      <Border Background="#1FFFFFFF" Height="1" Margin="0,2,0,8"/>
+
+      <TextBlock Text="PER-APP CUSTOMIZATION" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold"
+                 Foreground="#FF8B8B94" Margin="0,0,0,3"/>
+      <ComboBox x:Name="CmbApp" Margin="0,0,0,8" FontSize="11"/>
+
+      <Grid Margin="0,0,0,8">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,6,0">
+          <TextBlock Text="MASCOT SKIN (skins/)" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold"
+                     Foreground="#FF8B8B94" Margin="0,0,0,3"/>
+          <ComboBox x:Name="CmbSkin" FontSize="11"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Margin="6,0,0,0">
+          <TextBlock Text="SKY SCENE" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold"
+                     Foreground="#FF8B8B94" Margin="0,0,0,3"/>
+          <ComboBox x:Name="CmbScene" FontSize="11"/>
+        </StackPanel>
+      </Grid>
+
+      <Grid Margin="0,0,0,8">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="LblMetric" Text="Headline number" FontSize="11" Foreground="#FFD4D4D8" VerticalAlignment="Center"/>
+        <ComboBox x:Name="CmbMetric" Grid.Column="1" Width="140" FontSize="11"/>
+      </Grid>
+
+      <CheckBox x:Name="ChkAppEnabled" Content="Track this app when active" Foreground="#FFD4D4D8"
+                FontSize="11" Margin="0,0,0,10"/>
+
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Button x:Name="BtnOpenSkins" Content="Open skins/ folder" Padding="8,4" FontSize="10.5" Cursor="Hand"/>
+        <Button x:Name="BtnSaveSettings" Grid.Column="2" Content="Apply &amp; Save" Padding="12,4" FontSize="10.5"
+                FontWeight="SemiBold" Cursor="Hand"/>
+      </Grid>
+    </StackPanel>
+  </Border>
+</Window>

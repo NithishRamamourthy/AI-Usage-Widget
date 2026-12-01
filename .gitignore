@@ -1,0 +1,8 @@
+# Personal, per-machine state: window positions, chosen skins, toggles.
+# Every value has a default in lib/config.ps1, so the widget runs without it.
+config.json
+config.json.tmp
+config.json.bad-*
+
+# Runtime output
+widget-error.log
