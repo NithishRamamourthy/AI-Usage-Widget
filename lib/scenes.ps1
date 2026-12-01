@@ -30,7 +30,7 @@ function Resolve-SceneId([string]$appId) {
     $appCfg = Get-AppCfg $appId
     $sc = ([string]$appCfg.scene).ToLower()
     if ($sc -and $sc -ne 'auto') { return $sc }
-    $th = ([string]$script:Cfg.theme).ToLower()
+    $th = Get-EffectiveThemeId
     if ($th -in @('ocean', 'cyberpunk', 'space')) {
         if ($th -eq 'space') { return 'nebula' }
         return $th

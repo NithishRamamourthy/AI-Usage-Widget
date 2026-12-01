@@ -246,7 +246,9 @@ foreach ($n in @(
     'BarMain','LineReset','LblRow1','ValRow1','BarRow1',
     'Row2Grid','LblRow2','ValRow2','Row2BarBg','BarRow2',
     'LblSessions','ValSessions','StatusRow','StatusDot','LineStatus',
-    'DetailsPanel','LineDay1','LineDay2','IdlePeekList',
+    'DetailsPanel','LineDay1','LineDay2','IdlePeekList','SessionsRow','StatsBlock',
+    'ServiceRow','ServiceDot','LineService','VersionBlock','LineClaudeVer','LineWidgetVer',
+    'HistPanel','HistChart','HistDays','HistCaption','ProjPanel','ProjRows','TipBadge','TipIcon','TipCount',
     'LineFooterLeft','LineStamp'
 )) {
     $UI[$n] = $win.FindName($n)
@@ -266,6 +268,13 @@ function Apply-WindowPrefs {
 
     $pk = [math]::Max(0.75, [math]::Min(2.0, [double]$script:Cfg.pillScale))
     $PillUI.PillRoot.LayoutTransform = New-Object System.Windows.Media.ScaleTransform $pk, $pk
+
+    # Which blocks the card shows (Settings > Window > Show on the card)
+    $vis = { param($on) $(if ($on) { 'Visible' } else { 'Collapsed' }) }
+    $UI.MascotArea.Visibility  = & $vis ([bool]$script:Cfg.showMascot)
+    $UI.Sky.Visibility         = & $vis ([bool]$script:Cfg.showSky)
+    $UI.SessionsRow.Visibility = & $vis ([bool]$script:Cfg.showSessions)
+    $UI.StatsBlock.Visibility  = & $vis ([bool]$script:Cfg.showStats)
 }
 Apply-WindowPrefs
 

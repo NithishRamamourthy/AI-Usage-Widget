@@ -20,6 +20,52 @@ $DefaultConfig = [ordered]@{
     hideFlyoutOnOutsideClick   = $true   # clicking anywhere outside the widget hides the card
     pillShowWeekly             = $false  # pill: $false = 5-hour usage only, $true = 5-hour + weekly (e.g. "42%·79%")
     mascotsRestWhenIdle        = $true   # mascots stand still while no app is working on a task
+    accent                     = $null   # your own accent colour (#RRGGBB) for the cards' weekly bar; empty = theme's
+    trayResetClock             = $false  # tray tooltip: reset as clock time (resets 14:50) instead of a countdown
+    showMascot                 = $true   # card: the pet
+    showSky                    = $true   # card: the sky behind the pet
+    showSessions               = $true   # card: the sessions line
+    showStats                  = $true   # card details: the 24h / 7d stats
+    # ---- Clawd's panel (from clawd-usage-winwidget; same keys) ----
+    language                   = 'en'    # UI language: en, ru, fr, pt-BR, es
+    showAdvisor                = $true   # tips about the computer: disk space, autostart, unused apps (local, read-only)
+    advisorIntervalMinutes     = 30
+    advisorDiskGB              = 10
+    advisorJunkGB              = 5
+    advisorUnusedDays          = 90
+    advisorUptimeDays          = 7
+    advisorMemPercent          = 40
+    showChat                   = $true   # chat with Clawd in the panel (uses your plan's limits)
+    chatModel                  = 'sonnet'
+    chatTimeoutSeconds         = 300
+    chatCompact                = $true   # short replies and quick checks; off = a full agent, no time limit
+    chatAutoRun                = $false  # run Clawd's scripts without the Run click (AUTO in the panel)
+    chatBypass                 = $false  # Full access: the chat in bypassPermissions mode
+    quickModel                 = 'haiku' # small jobs: unclear reminder times, recurring tasks
+    showReminders              = $true
+    showTasks                  = $true
+    showActions                = $true
+    showLists                  = $true
+    tasksMaxPercent            = 80      # tasks wait while the session or the week is at this % or more
+    jobsNoAdmin                = $true
+    clawdHome                  = $null   # Clawd's folder; empty = %USERPROFILE%\Clawd
+    clawdSession               = $false  # keep Clawd's own Claude Code session running there (Remote Control)
+    clawdSessionName           = 'ai-usage-widget'
+    clawdSessionAdmin          = $false
+    clawdSessionHidden         = $true
+    skyMode                    = 'real'  # an app's sky 'auto': 'real' = time of day + live weather, 'app' = the app's own sky
+    weatherIntervalSeconds     = 900     # how often to fetch the weather (Open-Meteo, met.no fallback)
+    weatherLat                 = $null   # coordinates for the weather; empty = rough location by IP (ipwho.is)
+    weatherLon                 = $null
+    showHistory                = $true   # card details: 7-day chart of 5h/weekly % and (Claude) top projects
+    showStatus                 = $true   # card: service status line (status.claude.com, status.openai.com)
+    statusIntervalSeconds      = 120
+    showAccount                = $true   # Claude card footer: plan and email from `claude auth status`
+    accountIntervalSeconds     = 600
+    versionIntervalSeconds     = 3600    # how often to look for Claude Code and widget updates
+    checkWidgetUpdates         = $true   # look for new releases of this widget (updateRepo on GitHub)
+    updateRepo                 = 'NithishRamamourthy/AI-Usage-Widget'
+    remoteSessions             = @()     # sessions on other machines: URLs or file paths (see README)
     petOrder                   = 'cycle' # petting plays: 'cycle' = every animation in order, 'random' = random (never the same twice in a row)
     notifyOnLimits             = $true   # Windows notification when a real limit crosses warnPercent / critPercent
     showFlyoutOnStart          = $true
@@ -65,7 +111,7 @@ function Write-WidgetLog([string]$kind, [string]$message) {
 function Clear-StaleTempFiles {
     $tmp = $env:TEMP
     foreach ($f in @(Get-ChildItem $tmp -File -Filter 'aiw-*' -ErrorAction SilentlyContinue)) {
-        if ($f.Name -notmatch '^aiw-(?:claude-usage|antigravity-usage|antigravity-cli|openchamber)-(\d+)\.(?:txt|err|json|log)$') { continue }
+        if ($f.Name -notmatch '^aiw-(?:claude-usage|claude-auth|claude-ver|antigravity-usage|antigravity-cli|openchamber)-(\d+)\.(?:txt|err|json|log)$') { continue }
         $ownerPid = [int]$Matches[1]
         if ($ownerPid -eq $PID -or (Get-Process -Id $ownerPid -ErrorAction SilentlyContinue)) { continue }
         try { $f.Delete() } catch {}
@@ -173,14 +219,14 @@ function Format-CompactTokens([int64]$n) {
 function Format-ResetSpan($dt) {
     if ($null -eq $dt) { return '' }
     $span = $dt - (Get-Date)
-    if ($span.TotalMinutes -le 0) { return 'resetting soon' }
+    if ($span.TotalMinutes -le 0) { return (L 'resetting soon') }
     if ($span.TotalDays -ge 1) {
-        return ('{0}d {1}h' -f [int][math]::Floor($span.TotalDays), $span.Hours)
+        return ((L '{0}d {1}h') -f [int][math]::Floor($span.TotalDays), $span.Hours)
     }
     if ($span.TotalHours -ge 1) {
-        return ('{0}h {1}m' -f [int][math]::Floor($span.TotalHours), $span.Minutes)
+        return ((L '{0}h {1}m') -f [int][math]::Floor($span.TotalHours), $span.Minutes)
     }
-    return ('{0}m' -f [math]::Max(1, [int][math]::Ceiling($span.TotalMinutes)))
+    return ((L '{0}m') -f [math]::Max(1, [int][math]::Ceiling($span.TotalMinutes)))
 }
 
 # Ultra-fast shared-read tail reader (seeks to end of large .jsonl files in <1ms)

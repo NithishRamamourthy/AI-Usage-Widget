@@ -144,14 +144,14 @@ Register-UsageProvider @{
             $pct = [int][math]::Min(100, [math]::Round(($costToday * 100.0) / $budget))
             $dispNum  = ('${0:0.00}' -f $costToday)
             $dispUnit = ('/${0:0}' -f $budget)
-            $resetTxt = "$pct% of `$$budget daily budget · $(Format-CompactTokens $tokToday) tok"
+            $resetTxt = Lf '{0}% of ${1} daily budget · {2} tok' $pct $budget (Format-CompactTokens $tokToday)
         } else {
             # Free / subscription / local models (cost == $0.00): there is no OpenChamber limit to
             # report, so show the real token count; the bar is against your own dailyTokenTarget
             $pct = $tokPct
             $dispNum  = Format-CompactTokens $tokToday
             $dispUnit = ' tok'
-            $resetTxt = "$(Format-CompactTokens $tokToday) tokens today · $pct% of your $(Format-CompactTokens $tokTarget) daily target"
+            $resetTxt = Lf '{0} tokens today · {1}% of your {2} daily target' (Format-CompactTokens $tokToday) $pct (Format-CompactTokens $tokTarget)
         }
 
         $badge = $(if ($recMods.Count -gt 1) { "FUSION · $($recMods.Count)X" } else { Format-ModelShortName $latestMod })
@@ -181,18 +181,18 @@ Register-UsageProvider @{
             mainColor   = '#FFFBBF24'
             pillColor   = '#FFF59E0B'
             resetLine   = $resetTxt
-            row1Lbl     = "$badge · 24H TOKENS"
-            row1Val     = "$(Format-CompactTokens $tokToday) tok · $sessToday sessions"
+            row1Lbl     = Lf '{0} · 24H TOKENS' $badge
+            row1Val     = Lf '{0} tok · {1} sessions' (Format-CompactTokens $tokToday) $sessToday
             row1Pct     = $tokPct
             row1Color   = '#FFFB923C'
-            row2Lbl     = 'REVIEW · DIFFS TODAY'
-            row2Val     = "$diffsToday file diffs"
+            row2Lbl     = L 'REVIEW · DIFFS TODAY'
+            row2Val     = Lf '{0} file diffs' $diffsToday
             row2Pct     = [int][math]::Min(100, $diffsToday * 5)
             row2Color   = '#FF22D3EE'
-            sessionsTxt = $(if ($liveInstances -gt 0) { "$liveInstances instance · " + $(if ($busyCount) { "$busyCount working" } else { 'ready' }) } else { "$sessToday sessions today" })
-            statusTxt   = "OpenCode DB live · $latestMod"
-            dayLine1    = "$sessToday sessions · $(Format-CompactTokens $tokToday) tok · `$$('{0:0.00}' -f $costToday)"
-            dayLine2    = "Latest model: $latestMod · $diffsToday diffs"
+            sessionsTxt = $(if ($liveInstances -gt 0) { (Lf '{0} instance' $liveInstances) + ' · ' + $(if ($busyCount) { Lf '{0} working' $busyCount } else { L 'ready' }) } else { Lf '{0} sessions today' $sessToday })
+            statusTxt   = Lf 'OpenCode DB live · {0}' $latestMod
+            dayLine1    = (Lf '{0} sessions · {1} tok' $sessToday (Format-CompactTokens $tokToday)) + " · `$$('{0:0.00}' -f $costToday)"
+            dayLine2    = Lf 'Latest model: {0} · {1} diffs' $latestMod $diffsToday
             sparkColors = $sparks
         }
     }

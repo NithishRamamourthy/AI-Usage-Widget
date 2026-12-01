@@ -41,6 +41,22 @@ $BuiltInThemes = [ordered]@{
     space     = @{ bg = '#FF120D24'; pill = '#F2120D24'; border = '#38A78BFA'; accent = '#FFA78BFA'; scene = 'space' }
     ocean     = @{ bg = '#FF0A2236'; pill = '#F20A2236'; border = '#3822D3EE'; accent = '#FF22D3EE'; scene = 'ocean' }
     cyberpunk = @{ bg = '#FF0C0B16'; pill = '#F20C0B16'; border = '#4000E5FF'; accent = '#FF00E5FF'; scene = 'cyberpunk' }
+    # Seasonal themes from clawd-usage-winwidget (their scenes live in lib/ported/)
+    halloween = @{ bg = '#FF1C1326'; pill = '#F21C1326'; border = '#40A78BFA'; accent = '#FFF97316'; scene = 'halloween' }
+    christmas = @{ bg = '#FF231317'; pill = '#F2231317'; border = '#40F43F5E'; accent = '#FFF43F5E'; scene = 'christmas' }
+}
+
+# 'season' (By season, as in clawd-usage-winwidget): Halloween in September-October, Christmas from
+# November to 14 January, this widget's per-app colours ('auto') the rest of the year
+function Get-SeasonThemeId([datetime]$d = (Get-Date)) {
+    if ($d.Month -in 9, 10) { return 'halloween' }
+    if ($d.Month -in 11, 12 -or ($d.Month -eq 1 -and $d.Day -le 14)) { return 'christmas' }
+    return 'auto'
+}
+function Get-EffectiveThemeId {
+    $t = ([string]$script:Cfg.theme).ToLower()
+    if ($t -eq 'season') { return Get-SeasonThemeId }
+    return $t
 }
 
 # Signature default surface per app when theme == 'auto'
@@ -81,7 +97,7 @@ function Get-LevelHex([double]$pct) {
 }
 
 function Apply-ActiveSurface([string]$appId) {
-    $themeId = ([string]$script:Cfg.theme).ToLower()
+    $themeId = Get-EffectiveThemeId
     $allThemes = Get-AllThemes
     $autoSurf = $AppAutoSurfaces[$appId]
     if (-not $autoSurf) { $autoSurf = $AppAutoSurfaces['claude'] }

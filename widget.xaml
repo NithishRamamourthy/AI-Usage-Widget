@@ -36,6 +36,14 @@
           </DockPanel>
 
           <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+            <!-- Clawd's panel (chat, reminders, tasks, tips); the icon shows what is waiting there -->
+            <StackPanel x:Name="TipBadge" Orientation="Horizontal" VerticalAlignment="Center"
+                        Margin="0,0,10,0" Cursor="Hand" Background="Transparent" Visibility="Collapsed"
+                        TextElement.Foreground="#FF8B8B94">
+              <TextBlock x:Name="TipIcon" Text="&#xE8F2;" FontFamily="Segoe MDL2 Assets" FontSize="10" VerticalAlignment="Center"/>
+              <TextBlock x:Name="TipCount" FontFamily="Segoe UI" FontSize="9.5" FontWeight="SemiBold"
+                         Margin="2,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
             <StackPanel x:Name="Hearts" Orientation="Horizontal" VerticalAlignment="Center"
                         Margin="0,0,9,0" Background="Transparent"/>
             <TextBlock x:Name="BtnSettings" Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="10"
@@ -134,7 +142,7 @@
         </Border>
 
         <!-- Sessions Summary Row -->
-        <Grid Margin="0,9,0,0">
+        <Grid x:Name="SessionsRow" Margin="0,9,0,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
@@ -157,16 +165,58 @@
                      FontSize="10" Foreground="#FF8B8B94" TextTrimming="CharacterEllipsis"/>
         </Grid>
 
+        <!-- Service status (Statuspage of the focused app: status.claude.com, status.openai.com) -->
+        <Grid x:Name="ServiceRow" Margin="0,5,0,0" Cursor="Hand" Background="Transparent" Visibility="Collapsed">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <Ellipse x:Name="ServiceDot" Width="7" Height="7" Fill="#FF71717A"
+                   VerticalAlignment="Center" Margin="0,1,6,0"/>
+          <TextBlock x:Name="LineService" Grid.Column="1" Text="" FontFamily="Segoe UI"
+                     FontSize="10" Foreground="#FF8B8B94" TextTrimming="CharacterEllipsis"/>
+        </Grid>
+
         <!-- Expandable Details Block (24h, 7d, Idle Apps Peek) -->
         <StackPanel x:Name="DetailsPanel" Visibility="Collapsed" Margin="0,10,0,0">
           <Border Background="#1AFFFFFF" Height="1" Margin="0,0,0,8"/>
 
-          <TextBlock Text="LAST 24 HOURS · THIS PC" FontFamily="Segoe UI" FontSize="9"
-                     FontWeight="SemiBold" Foreground="#FF6B7280" Margin="0,0,0,3"/>
-          <TextBlock x:Name="LineDay1" Text="" FontFamily="Segoe UI" FontSize="10.5"
-                     Foreground="#FFD4D4D8" Margin="0,0,0,2" TextWrapping="Wrap"/>
-          <TextBlock x:Name="LineDay2" Text="" FontFamily="Segoe UI" FontSize="9.5"
-                     Foreground="#FF8B8B94" Margin="0,0,0,8" TextWrapping="Wrap"/>
+          <StackPanel x:Name="StatsBlock">
+            <TextBlock Text="LAST 24 HOURS · THIS PC" FontFamily="Segoe UI" FontSize="9"
+                       FontWeight="SemiBold" Foreground="#FF6B7280" Margin="0,0,0,3"/>
+            <TextBlock x:Name="LineDay1" Text="" FontFamily="Segoe UI" FontSize="10.5"
+                       Foreground="#FFD4D4D8" Margin="0,0,0,2" TextWrapping="Wrap"/>
+            <TextBlock x:Name="LineDay2" Text="" FontFamily="Segoe UI" FontSize="9.5"
+                       Foreground="#FF8B8B94" Margin="0,0,0,8" TextWrapping="Wrap"/>
+          </StackPanel>
+
+          <!-- 7-day chart of the focused app's 5h (green) and weekly (blue) %; hover for details -->
+          <StackPanel x:Name="HistPanel" Margin="0,0,0,8">
+            <TextBlock Text="LIMITS · 7 DAYS" FontFamily="Segoe UI" FontSize="9"
+                       FontWeight="SemiBold" Foreground="#FF6B7280" Margin="0,0,0,4"/>
+            <Canvas x:Name="HistChart" Height="44" Width="252" HorizontalAlignment="Left"
+                    Background="Transparent" ClipToBounds="True"/>
+            <Canvas x:Name="HistDays" Height="12" Width="252" HorizontalAlignment="Left" Margin="0,2,0,0"/>
+            <TextBlock x:Name="HistCaption" FontFamily="Segoe UI" FontSize="9.5" Foreground="#FF8B8B94"
+                       TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+          </StackPanel>
+          <!-- Claude only: projects that spent the most this week (estimate from transcripts) -->
+          <StackPanel x:Name="ProjPanel" Margin="0,0,0,8">
+            <TextBlock Text="PROJECTS · 7 DAYS" FontFamily="Segoe UI" FontSize="9"
+                       FontWeight="SemiBold" Foreground="#FF6B7280" Margin="0,0,0,4"
+                       ToolTip="Estimated from Claude Code's transcripts on this PC: tokens weighted by the model's price"/>
+            <StackPanel x:Name="ProjRows"/>
+          </StackPanel>
+
+          <StackPanel x:Name="VersionBlock" Margin="0,0,0,8">
+            <TextBlock Text="VERSIONS" FontFamily="Segoe UI" FontSize="9"
+                       FontWeight="SemiBold" Foreground="#FF6B7280" Margin="0,0,0,3"/>
+            <TextBlock x:Name="LineClaudeVer" Text="" FontFamily="Segoe UI" FontSize="10"
+                       Foreground="#FF8B8B94" Cursor="Hand" Background="Transparent" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="LineWidgetVer" Text="" FontFamily="Segoe UI" FontSize="10"
+                       Foreground="#FF8B8B94" Cursor="Hand" Background="Transparent" TextTrimming="CharacterEllipsis"
+                       Margin="0,2,0,0"/>
+          </StackPanel>
 
           <TextBlock Text="IDLE APPS (HIDDEN FROM PILL)" FontFamily="Segoe UI" FontSize="9"
                      FontWeight="SemiBold" Foreground="#FF6B7280" Margin="0,0,0,4"/>

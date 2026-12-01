@@ -1,0 +1,341 @@
+﻿# ----------------------------------------------------------------- l10n ----
+# Translations of this widget's own texts (the parts ported from clawd-usage-winwidget are
+# translated in lib/ported/i18n.ps1). The English text is the key, gettext-style:
+#   L  'Pets'                      -> 'Питомцы' when language = ru
+#   Lf 'Session resets in {0}' $x  -> the translated template, filled in
+# XAML windows are translated by walking their elements (Convert-UiLanguage), so the
+# .xaml files stay in English. A text missing from the table stays in English.
+# Languages: the same as the original's: en, ru, fr, pt-BR, es (config key `language`).
+
+$LxLangs = @('ru', 'fr', 'pt-BR', 'es')
+# Each row: English, Russian, French, Portuguese (Brazil), Spanish
+$LxRows = @(
+    # ---- Settings: tabs and sections
+    @('Look', 'Вид', 'Apparence', 'Aparência', 'Aspecto'),
+    @('Window', 'Окно', 'Fenêtre', 'Janela', 'Ventana'),
+    @('Pets', 'Питомцы', 'Mascottes', 'Mascotes', 'Mascotas'),
+    @('Apps', 'Приложения', 'Applis', 'Apps', 'Apps'),
+    @('Clawd', 'Клод', 'Clawd', 'Clawd', 'Clawd'),
+    @('Claude Code', 'Claude Code', 'Claude Code', 'Claude Code', 'Claude Code'),
+    @('CUSTOMIZE WIDGET & APPS', 'НАСТРОЙКА ВИДЖЕТА И ПРИЛОЖЕНИЙ', 'PERSONNALISER LE WIDGET ET LES APPLIS', 'PERSONALIZAR WIDGET E APPS', 'PERSONALIZAR WIDGET Y APPS'),
+    @('Apply & Save', 'Применить', 'Appliquer', 'Aplicar e salvar', 'Aplicar y guardar'),
+    @('Based on clawd-usage-winwidget (MIT)', 'На основе clawd-usage-winwidget (MIT)', 'Basé sur clawd-usage-winwidget (MIT)', 'Baseado no clawd-usage-winwidget (MIT)', 'Basado en clawd-usage-winwidget (MIT)'),
+    @('Open the original project on GitHub', 'Открыть исходный проект на GitHub', 'Ouvrir le projet d''origine sur GitHub', 'Abrir o projeto original no GitHub', 'Abrir el proyecto original en GitHub'),
+    @('LANGUAGE', 'ЯЗЫК', 'LANGUE', 'IDIOMA', 'IDIOMA'),
+    @('TASKBAR PILL STYLE', 'СТИЛЬ ПЛАШКИ НА ПАНЕЛИ ЗАДАЧ', 'STYLE DE LA PASTILLE', 'ESTILO DA PÍLULA NA BARRA', 'ESTILO DE LA PÍLDORA'),
+    @('THEME', 'ТЕМА', 'THÈME', 'TEMA', 'TEMA'),
+    @('Halloween, Christmas, Cyberpunk, Space and Ocean are animated. By season: Halloween in Sep-Oct, Christmas Nov-14 Jan.', 'Хэллоуин, Рождество, Киберпанк, Космос и Океан анимированы. По сезону: Хэллоуин в сентябре-октябре, Рождество с ноября по 14 января.', 'Halloween, Noël, Cyberpunk, Espace et Océan sont animés. Selon la saison : Halloween en sept.-oct., Noël de nov. au 14 janv.', 'Halloween, Natal, Cyberpunk, Espaço e Oceano são animados. Pela estação: Halloween em set-out, Natal de nov a 14 de jan.', 'Halloween, Navidad, Cyberpunk, Espacio y Océano están animados. Según la temporada: Halloween en sep-oct, Navidad de nov al 14 de ene.'),
+    @('SKY', 'НЕБО', 'CIEL', 'CÉU', 'CIELO'),
+    @('Real sky follows your sunrise, sunset, moon phase and live weather (hover the sky for details). Each app can override it on the Apps tab.', 'Настоящее небо следует вашему восходу, закату, фазе луны и погоде (наведите на небо для подробностей). Каждое приложение может изменить это на вкладке «Приложения».', 'Le vrai ciel suit votre lever et coucher du soleil, la phase de la lune et la météo (survolez le ciel pour les détails). Chaque appli peut le changer dans l''onglet Applis.', 'O céu real segue o seu nascer e pôr do sol, a fase da lua e o clima (passe o mouse no céu para detalhes). Cada app pode mudar isso na aba Apps.', 'El cielo real sigue tu amanecer, atardecer, fase lunar y el tiempo (pasa el ratón por el cielo para ver detalles). Cada app puede cambiarlo en la pestaña Apps.'),
+    @('ACCENT COLOUR', 'АКЦЕНТНЫЙ ЦВЕТ', 'COULEUR D''ACCENT', 'COR DE DESTAQUE', 'COLOR DE ACENTO'),
+    @('Colours the weekly bar on the cards. Pick Custom and type #RRGGBB for your own.', 'Красит недельную полосу на карточках. Выберите «Свой» и введите #RRGGBB.', 'Colore la barre de la semaine sur les cartes. Choisissez Perso et tapez #RRGGBB.', 'Colore a barra semanal nos cartões. Escolha Personalizada e digite #RRGGBB.', 'Colorea la barra semanal de las tarjetas. Elige Personalizado y escribe #RRGGBB.'),
+    @('Your own colour as #RRGGBB', 'Ваш цвет в виде #RRGGBB', 'Votre couleur en #RRGGBB', 'Sua cor como #RRGGBB', 'Tu color como #RRGGBB'),
+    @('WINDOW SCALE', 'МАСШТАБ ОКНА', 'TAILLE DE LA FENÊTRE', 'ESCALA DA JANELA', 'ESCALA DE LA VENTANA'),
+    @('CARD WINDOW', 'КАРТОЧКА', 'CARTE', 'CARTÃO', 'TARJETA'),
+    @('Opacity', 'Непрозрачность', 'Opacité', 'Opacidade', 'Opacidad'),
+    @('Keep the card above other windows', 'Карточка поверх других окон', 'Garder la carte au-dessus des autres fenêtres', 'Manter o cartão acima das outras janelas', 'Mantener la tarjeta encima de otras ventanas'),
+    @('Hide card when I click outside it', 'Скрывать карточку по щелчку снаружи', 'Masquer la carte quand je clique ailleurs', 'Esconder o cartão ao clicar fora dele', 'Ocultar la tarjeta al hacer clic fuera'),
+    @('SHOW ON THE CARD', 'ПОКАЗЫВАТЬ НА КАРТОЧКЕ', 'AFFICHER SUR LA CARTE', 'MOSTRAR NO CARTÃO', 'MOSTRAR EN LA TARJETA'),
+    @('Pet', 'Питомца', 'Mascotte', 'Mascote', 'Mascota'),
+    @('Sky behind the pet', 'Небо за питомцем', 'Ciel derrière la mascotte', 'Céu atrás do mascote', 'Cielo detrás de la mascota'),
+    @('Sessions line', 'Строку сессий', 'Ligne des sessions', 'Linha de sessões', 'Línea de sesiones'),
+    @('24h / 7d stats in the details', 'Статистику 24 ч / 7 д в подробностях', 'Stats 24 h / 7 j dans les détails', 'Estatísticas 24h / 7d nos detalhes', 'Estadísticas 24 h / 7 d en los detalles'),
+    @('7-day chart and top projects in the details', 'График за 7 дней и топ проектов', 'Graphique 7 jours et projets en tête', 'Gráfico de 7 dias e principais projetos', 'Gráfico de 7 días y proyectos principales'),
+    @('Service status (Claude, Codex)', 'Статус сервисов (Claude, Codex)', 'État des services (Claude, Codex)', 'Status dos serviços (Claude, Codex)', 'Estado de los servicios (Claude, Codex)'),
+    @('Claude plan and account', 'План и аккаунт Claude', 'Forfait et compte Claude', 'Plano e conta do Claude', 'Plan y cuenta de Claude'),
+    @('TASKBAR PILL', 'ПЛАШКА НА ПАНЕЛИ ЗАДАЧ', 'PASTILLE', 'PÍLULA NA BARRA', 'PÍLDORA'),
+    @('Pill shows', 'Плашка показывает', 'La pastille affiche', 'A pílula mostra', 'La píldora muestra'),
+    @('With auto-hide taskbar', 'При автоскрытии панели', 'Barre des tâches masquée', 'Com barra oculta auto', 'Con barra oculta auto'),
+    @('When all apps are idle', 'Когда всё простаивает', 'Quand tout est inactif', 'Quando tudo está ocioso', 'Cuando todo está inactivo'),
+    @('TRAY & ALERTS', 'ТРЕЙ И УВЕДОМЛЕНИЯ', 'ZONE DE NOTIFICATION ET ALERTES', 'BANDEJA E ALERTAS', 'BANDEJA Y ALERTAS'),
+    @('Tray tooltip resets', 'Сброс в подсказке трея', 'Réinit. dans l''info-bulle', 'Reinício na dica da bandeja', 'Reinicio en la bandeja'),
+    @('Notify me near my limits', 'Уведомлять у лимитов', 'Me prévenir près des limites', 'Avisar perto dos limites', 'Avisarme cerca de los límites'),
+    @('Notify me at {0}% and {1}% of a real limit', 'Уведомлять на {0}% и {1}% реального лимита', 'Me prévenir à {0} % et {1} % d''une vraie limite', 'Avisar em {0}% e {1}% de um limite real', 'Avisarme al {0}% y {1}% de un límite real'),
+    @('Tell me when a new widget version is out', 'Сообщать о новой версии виджета', 'Me prévenir d''une nouvelle version du widget', 'Avisar quando sair uma nova versão', 'Avisarme de una nueva versión del widget'),
+    @('Pets move only while their app is busy', 'Питомцы двигаются, только когда их приложение занято', 'Les mascottes ne bougent que si leur appli travaille', 'Os mascotes só se mexem quando o app está ocupado', 'Las mascotas solo se mueven si su app está ocupada'),
+    @('Untick to let every pet walk around all the time. Petting always works.', 'Снимите галочку, чтобы питомцы гуляли всегда. Погладить можно всегда.', 'Décochez pour qu''elles se promènent tout le temps. Les caresses marchent toujours.', 'Desmarque para que andem o tempo todo. Fazer carinho sempre funciona.', 'Desmárcalo para que paseen siempre. Las caricias siempre funcionan.'),
+    @('Petting plays', 'При поглаживании', 'Une caresse joue', 'O carinho toca', 'Las caricias'),
+    @('Each app''s skin is set on the Apps tab.', 'Скин каждого приложения выбирается на вкладке «Приложения».', 'Le costume de chaque appli se choisit dans l''onglet Applis.', 'A roupa de cada app fica na aba Apps.', 'El disfraz de cada app se elige en la pestaña Apps.'),
+    @('APP', 'ПРИЛОЖЕНИЕ', 'APPLI', 'APP', 'APP'),
+    @('Track this app when active', 'Следить за приложением, когда оно активно', 'Suivre cette appli quand elle est active', 'Acompanhar este app quando ativo', 'Seguir esta app cuando esté activa'),
+    @('PET SKIN  ·  hover to preview, click to pick', 'СКИН ПИТОМЦА  ·  наведите для просмотра, щёлкните для выбора', 'COSTUME  ·  survolez pour voir, cliquez pour choisir', 'ROUPA DO MASCOTE  ·  passe o mouse para ver, clique para escolher', 'DISFRAZ  ·  pasa el ratón para ver, haz clic para elegir'),
+    @('SKY SCENE', 'СЦЕНА НЕБА', 'SCÈNE DU CIEL', 'CENA DO CÉU', 'ESCENA DEL CIELO'),
+    @('Headline number', 'Главное число', 'Chiffre principal', 'Número principal', 'Número principal'),
+    @('Open skins/ folder', 'Открыть папку skins/', 'Ouvrir le dossier skins/', 'Abrir a pasta skins/', 'Abrir la carpeta skins/'),
+    @('The icon left of the hearts opens Clawd''s panel: chat, reminders, tasks, actions, lists and tips about this PC.', 'Значок слева от сердечек открывает панель Клода: чат, напоминания, задачи, действия, списки и советы по ПК.', 'L''icône à gauche des cœurs ouvre le panneau de Clawd : chat, rappels, tâches, actions, listes et conseils sur ce PC.', 'O ícone à esquerda dos corações abre o painel do Clawd: chat, lembretes, tarefas, ações, listas e dicas sobre este PC.', 'El icono a la izquierda de los corazones abre el panel de Clawd: chat, recordatorios, tareas, acciones, listas y consejos sobre este PC.'),
+    @('PANEL TABS', 'ВКЛАДКИ ПАНЕЛИ', 'ONGLETS DU PANNEAU', 'ABAS DO PAINEL', 'PESTAÑAS DEL PANEL'),
+    @('Chat with Clawd (uses your plan''s limits)', 'Чат с Клодом (тратит лимиты плана)', 'Chat avec Clawd (utilise vos limites)', 'Chat com o Clawd (usa os limites do plano)', 'Chat con Clawd (usa los límites del plan)'),
+    @('Reminders', 'Напоминания', 'Rappels', 'Lembretes', 'Recordatorios'),
+    @('Recurring tasks', 'Повторяющиеся задачи', 'Tâches récurrentes', 'Tarefas recorrentes', 'Tareas recurrentes'),
+    @('Actions', 'Действия', 'Actions', 'Ações', 'Acciones'),
+    @('Lists', 'Списки', 'Listes', 'Listas', 'Listas'),
+    @('TIPS', 'СОВЕТЫ', 'CONSEILS', 'DICAS', 'CONSEJOS'),
+    @('Tips about this PC (local, read-only)', 'Советы по этому ПК (локально, только чтение)', 'Conseils sur ce PC (local, lecture seule)', 'Dicas sobre este PC (local, só leitura)', 'Consejos sobre este PC (local, solo lectura)'),
+    @('Look the computer over now', 'Осмотреть компьютер сейчас', 'Examiner l''ordinateur maintenant', 'Examinar o computador agora', 'Revisar el equipo ahora'),
+    @('CHAT', 'ЧАТ', 'CHAT', 'CHAT', 'CHAT'),
+    @('Chat model', 'Модель чата', 'Modèle du chat', 'Modelo do chat', 'Modelo del chat'),
+    @('Short replies and quick checks', 'Короткие ответы и быстрые проверки', 'Réponses courtes et vérifications rapides', 'Respostas curtas e verificações rápidas', 'Respuestas cortas y comprobaciones rápidas'),
+    @('Off: Clawd is a full agent - replies as long as needed, deep checks, no time limit.', 'Выкл.: Клод — полноценный агент: ответы любой длины, глубокие проверки, без ограничения времени.', 'Désactivé : Clawd est un agent complet — réponses aussi longues que nécessaire, vérifications poussées, sans limite de temps.', 'Desligado: o Clawd é um agente completo — respostas do tamanho necessário, verificações profundas, sem limite de tempo.', 'Desactivado: Clawd es un agente completo: respuestas tan largas como haga falta, comprobaciones a fondo, sin límite de tiempo.'),
+    @('Full access', 'Полный доступ', 'Accès complet', 'Acesso total', 'Acceso total'),
+    @('The chat runs in Claude Code''s bypassPermissions mode: reads files anywhere and no call is refused. Changes still come as scripts you approve.', 'Чат работает в режиме bypassPermissions Claude Code: читает файлы где угодно, ни один вызов не отклоняется. Изменения всё равно приходят скриптами на подтверждение.', 'Le chat tourne en mode bypassPermissions de Claude Code : il lit les fichiers partout et rien n''est refusé. Les changements arrivent toujours en scripts à approuver.', 'O chat roda no modo bypassPermissions do Claude Code: lê arquivos em qualquer lugar e nada é recusado. As mudanças ainda vêm como scripts para você aprovar.', 'El chat funciona en modo bypassPermissions de Claude Code: lee archivos en cualquier sitio y no se rechaza nada. Los cambios siguen llegando como scripts que apruebas.'),
+    @('Clawd''s own session (talk to him from your phone)', 'Своя сессия Клода (общайтесь с телефона)', 'Session de Clawd (lui parler depuis votre téléphone)', 'Sessão do Clawd (fale com ele pelo celular)', 'Sesión propia de Clawd (háblale desde el móvil)'),
+    @('Keeps a Claude Code session running in Clawd''s home with Remote Control, so you can talk to him from the Claude app or claude.ai.', 'Держит сессию Claude Code в папке Клода с Remote Control, чтобы говорить с ним из приложения Claude или claude.ai.', 'Garde une session Claude Code dans le dossier de Clawd avec Remote Control, pour lui parler depuis l''appli Claude ou claude.ai.', 'Mantém uma sessão do Claude Code na pasta do Clawd com Remote Control, para falar com ele pelo app Claude ou claude.ai.', 'Mantiene una sesión de Claude Code en la carpeta de Clawd con Remote Control para hablarle desde la app de Claude o claude.ai.'),
+    # ---- Settings: choices
+    @('Per-app colours', 'Цвета приложений', 'Couleurs par appli', 'Cores por app', 'Colores por app'),
+    @('By season', 'По сезону', 'Selon la saison', 'Pela estação', 'Según la temporada'),
+    @('Classic', 'Классика', 'Classique', 'Clássico', 'Clásico'),
+    @('Midnight', 'Полночь', 'Minuit', 'Meia-noite', 'Medianoche'),
+    @('Mocha', 'Мокко', 'Moka', 'Mocha', 'Moca'),
+    @('Forest', 'Лес', 'Forêt', 'Floresta', 'Bosque'),
+    @('Space', 'Космос', 'Espace', 'Espaço', 'Espacio'),
+    @('Ocean', 'Океан', 'Océan', 'Oceano', 'Océano'),
+    @('Halloween', 'Хэллоуин', 'Halloween', 'Halloween', 'Halloween'),
+    @('Christmas', 'Рождество', 'Noël', 'Natal', 'Navidad'),
+    @('OLED black', 'Чёрный OLED', 'Noir OLED', 'Preto OLED', 'Negro OLED'),
+    @('Cyberpunk', 'Киберпанк', 'Cyberpunk', 'Cyberpunk', 'Cyberpunk'),
+    @('Real sky and live weather', 'Настоящее небо и погода', 'Vrai ciel et météo', 'Céu real e clima ao vivo', 'Cielo real y tiempo en directo'),
+    @('Each app''s own sky', 'Небо каждого приложения', 'Ciel propre à chaque appli', 'O céu de cada app', 'El cielo de cada app'),
+    @('Like the Sky setting', 'Как в настройке «Небо»', 'Comme le réglage Ciel', 'Como a opção Céu', 'Como el ajuste Cielo'),
+    @('Real sky and weather', 'Настоящее небо и погода', 'Vrai ciel et météo', 'Céu real e clima', 'Cielo real y tiempo'),
+    @('Starry night', 'Звёздная ночь', 'Nuit étoilée', 'Noite estrelada', 'Noche estrellada'),
+    @('Matrix rain', 'Дождь Матрицы', 'Pluie Matrix', 'Chuva Matrix', 'Lluvia Matrix'),
+    @('Nebula', 'Туманность', 'Nébuleuse', 'Nebulosa', 'Nebulosa'),
+    @('Forge embers', 'Искры кузницы', 'Braises de forge', 'Brasas da forja', 'Brasas de forja'),
+    @('Deep sea', 'Глубины', 'Grands fonds', 'Fundo do mar', 'Mar profundo'),
+    @('Neon horizon', 'Неоновый горизонт', 'Horizon néon', 'Horizonte neon', 'Horizonte neón'),
+    @('Show a small dot', 'Показывать точку', 'Afficher un petit point', 'Mostrar um pontinho', 'Mostrar un puntito'),
+    @('Hide the pill', 'Скрывать плашку', 'Masquer la pastille', 'Esconder a pílula', 'Ocultar la píldora'),
+    @('Theme default', 'Как в теме', 'Selon le thème', 'Padrão do tema', 'Según el tema'),
+    @('Pink', 'Розовый', 'Rose', 'Rosa', 'Rosa'),
+    @('Sky blue', 'Голубой', 'Bleu ciel', 'Azul-céu', 'Celeste'),
+    @('Mint', 'Мятный', 'Menthe', 'Menta', 'Menta'),
+    @('Amber', 'Янтарный', 'Ambre', 'Âmbar', 'Ámbar'),
+    @('Violet', 'Фиолетовый', 'Violet', 'Violeta', 'Violeta'),
+    @('Coral', 'Коралловый', 'Corail', 'Coral', 'Coral'),
+    @('Custom', 'Свой', 'Perso', 'Personalizada', 'Personalizado'),
+    @('Hide with taskbar', 'Скрывать с панелью', 'Masquer avec la barre', 'Esconder com a barra', 'Ocultar con la barra'),
+    @('Always visible', 'Всегда видна', 'Toujours visible', 'Sempre visível', 'Siempre visible'),
+    @('5-hour usage only', 'Только 5 часов', 'Seulement 5 heures', 'Só 5 horas', 'Solo 5 horas'),
+    @('5-hour + weekly', '5 часов + неделя', '5 heures + semaine', '5 horas + semanal', '5 horas + semanal'),
+    @('Animations in order', 'Анимации по очереди', 'Animations dans l''ordre', 'Animações em ordem', 'Animaciones en orden'),
+    @('A random animation', 'Случайную анимацию', 'Une animation au hasard', 'Uma animação aleatória', 'Una animación al azar'),
+    @('as a countdown', 'обратным отсчётом', 'en compte à rebours', 'em contagem regressiva', 'como cuenta atrás'),
+    @('as clock times', 'временем на часах', 'en heure', 'como horário', 'como hora'),
+    @('Session (5h limit)', 'Сессия (лимит 5 ч)', 'Session (limite 5 h)', 'Sessão (limite 5h)', 'Sesión (límite 5 h)'),
+    @('Week (all models)', 'Неделя (все модели)', 'Semaine (tous modèles)', 'Semana (todos os modelos)', 'Semana (todos los modelos)'),
+    @('5h limit', 'Лимит 5 ч', 'Limite 5 h', 'Limite 5h', 'Límite 5 h'),
+    @('Weekly limit', 'Недельный лимит', 'Limite hebdo', 'Limite semanal', 'Límite semanal'),
+    @('Fixed for this app', 'Фиксировано', 'Fixe pour cette appli', 'Fixo para este app', 'Fijo para esta app'),
+    @('Mini Mascot Terrarium (#5)', 'Мини-террариум (#5)', 'Mini terrarium (#5)', 'Mini terrário (#5)', 'Mini terrario (#5)'),
+    @('Mini Mascots + Dual Bars (#1)', 'Мини-питомцы + две полосы (#1)', 'Mini mascottes + deux barres (#1)', 'Mini mascotes + duas barras (#1)', 'Mini mascotas + dos barras (#1)'),
+    @('Concentric Dual Rings (#3)', 'Двойные кольца (#3)', 'Doubles anneaux (#3)', 'Anéis duplos (#3)', 'Anillos dobles (#3)'),
+    @('Frosted Glow Capsules (#4)', 'Матовые капсулы (#4)', 'Capsules givrées (#4)', 'Cápsulas foscas (#4)', 'Cápsulas esmeriladas (#4)'),
+    @('Add your own: put a .txt skin in the skins folder', 'Свой скин: положите .txt в папку skins', 'Le vôtre : mettez un costume .txt dans le dossier skins', 'Sua própria: ponha uma roupa .txt na pasta skins', 'El tuyo: pon un disfraz .txt en la carpeta skins'),
+    @('Your own', 'Свой', 'Le vôtre', 'Sua', 'El tuyo'),
+    # ---- Card
+    @('SESSIONS', 'СЕССИИ', 'SESSIONS', 'SESSÕES', 'SESIONES'),
+    @('LAST 24 HOURS · THIS PC', 'ЗА 24 ЧАСА · ЭТОТ ПК', '24 DERNIÈRES HEURES · CE PC', 'ÚLTIMAS 24 HORAS · ESTE PC', 'ÚLTIMAS 24 HORAS · ESTE PC'),
+    @('LIMITS · 7 DAYS', 'ЛИМИТЫ · 7 ДНЕЙ', 'LIMITES · 7 JOURS', 'LIMITES · 7 DIAS', 'LÍMITES · 7 DÍAS'),
+    @('PROJECTS · 7 DAYS', 'ПРОЕКТЫ · 7 ДНЕЙ', 'PROJETS · 7 JOURS', 'PROJETOS · 7 DIAS', 'PROYECTOS · 7 DÍAS'),
+    @('Estimated from Claude Code''s transcripts on this PC: tokens weighted by the model''s price', 'Оценка по транскриптам Claude Code на этом ПК: токены, взвешенные по цене модели', 'Estimé d''après les transcriptions de Claude Code sur ce PC : jetons pondérés par le prix du modèle', 'Estimado pelas transcrições do Claude Code neste PC: tokens ponderados pelo preço do modelo', 'Estimado a partir de las transcripciones de Claude Code en este PC: tokens ponderados por el precio del modelo'),
+    @('VERSIONS', 'ВЕРСИИ', 'VERSIONS', 'VERSÕES', 'VERSIONES'),
+    @('IDLE APPS (HIDDEN FROM PILL)', 'НЕАКТИВНЫЕ (СКРЫТЫ С ПЛАШКИ)', 'APPLIS INACTIVES (HORS PASTILLE)', 'APPS OCIOSOS (FORA DA PÍLULA)', 'APPS INACTIVAS (FUERA DE LA PÍLDORA)'),
+    @('Customize skins, themes & per-app settings', 'Скины, темы и настройки приложений', 'Costumes, thèmes et réglages par appli', 'Roupas, temas e ajustes por app', 'Disfraces, temas y ajustes por app'),
+    @('Toggle 24h / 7d details', 'Подробности 24 ч / 7 д', 'Détails 24 h / 7 j', 'Detalhes 24h / 7d', 'Detalles 24 h / 7 d'),
+    @('Collapse to taskbar pill', 'Свернуть в плашку', 'Réduire en pastille', 'Recolher na pílula', 'Contraer en la píldora'),
+    @('Exit widget', 'Закрыть виджет', 'Quitter le widget', 'Sair do widget', 'Salir del widget'),
+    @('Left-click to pet! Right-click for skins & animations', 'Щёлкните, чтобы погладить! Правой кнопкой — скины и анимации', 'Clic gauche pour caresser ! Clic droit pour costumes et animations', 'Clique para fazer carinho! Botão direito: roupas e animações', '¡Clic para acariciar! Clic derecho: disfraces y animaciones'),
+    @('scanning active apps...', 'ищу активные приложения...', 'recherche des applis actives...', 'procurando apps ativos...', 'buscando apps activas...'),
+    @('All enabled apps are currently active!', 'Все включённые приложения сейчас активны!', 'Toutes les applis activées sont actives !', 'Todos os apps ativados estão ativos!', '¡Todas las apps activadas están activas!'),
+    @('{0} · {1} (click to peek)', '{0} · {1} (щёлкните, чтобы посмотреть)', '{0} · {1} (cliquez pour voir)', '{0} · {1} (clique para ver)', '{0} · {1} (haz clic para ver)'),
+    @('{0} active · skin: {1}', 'активно: {0} · скин: {1}', '{0} active(s) · costume : {1}', '{0} ativo(s) · roupa: {1}', '{0} activa(s) · disfraz: {1}'),
+    @('all idle · skin: {0}', 'всё простаивает · скин: {0}', 'tout est inactif · costume : {0}', 'tudo ocioso · roupa: {0}', 'todo inactivo · disfraz: {0}'),
+    @('Claude: not logged in - run claude /login', 'Claude: вход не выполнен — запустите claude /login', 'Claude : non connecté — lancez claude /login', 'Claude: sem login — rode claude /login', 'Claude: sin sesión — ejecuta claude /login'),
+    @('AI Idle', 'ИИ отдыхает', 'IA au repos', 'IA ociosa', 'IA en reposo'),
+    @('No readings yet - the chart fills in as the widget runs', 'Данных пока нет — график заполнится, пока виджет работает', 'Pas encore de mesures — le graphique se remplit au fil du temps', 'Ainda sem leituras — o gráfico se preenche com o tempo', 'Aún no hay lecturas: el gráfico se llena mientras el widget funciona'),
+    @('5-hour', '5 часов', '5 heures', '5 horas', '5 horas'),
+    @('week', 'неделя', 'semaine', 'semana', 'semana'),
+    @('no data', 'нет данных', 'pas de données', 'sem dados', 'sin datos'),
+    @('Counting...', 'Считаю...', 'Calcul...', 'Contando...', 'Contando...'),
+    @('5h {0}%', '5 ч {0}%', '5 h {0} %', '5h {0}%', '5 h {0}%'),
+    @('week {0}%', 'неделя {0}%', 'semaine {0} %', 'semana {0}%', 'semana {0}%'),
+    # ---- Time spans
+    @('{0}d {1}h', '{0} д {1} ч', '{0} j {1} h', '{0}d {1}h', '{0} d {1} h'),
+    @('{0}h {1}m', '{0} ч {1} мин', '{0} h {1} min', '{0}h {1}min', '{0} h {1} min'),
+    @('{0}m', '{0} мин', '{0} min', '{0}min', '{0} min'),
+    @('resetting soon', 'скоро сброс', 'bientôt réinitialisé', 'reinicia em breve', 'se reinicia pronto'),
+    @('resets in {0}', 'сброс через {0}', 'réinit. dans {0}', 'reinicia em {0}', 'se reinicia en {0}'),
+    @('resets {0}', 'сброс {0}', 'réinit. {0}', 'reinicia {0}', 'se reinicia {0}'),
+    @('has reset', 'сброшен', 'réinitialisé', 'reiniciou', 'se reinició'),
+    @('tmrw', 'завтра', 'demain', 'amanhã', 'mañana'),
+    @('not started', 'не начата', 'pas commencée', 'não iniciada', 'no iniciada'),
+    # ---- Claude provider
+    @('Session {0}', 'Сессия: {0}', 'Session : {0}', 'Sessão: {0}', 'Sesión: {0}'),
+    @('Week {0}', 'Неделя: {0}', 'Semaine : {0}', 'Semana: {0}', 'Semana: {0}'),
+    @('CURRENT SESSION', 'ТЕКУЩАЯ СЕССИЯ', 'SESSION EN COURS', 'SESSÃO ATUAL', 'SESIÓN ACTUAL'),
+    @('WEEK · ALL MODELS', 'НЕДЕЛЯ · ВСЕ МОДЕЛИ', 'SEMAINE · TOUS MODÈLES', 'SEMANA · TODOS OS MODELOS', 'SEMANA · TODOS LOS MODELOS'),
+    @('WEEK · {0}', 'НЕДЕЛЯ · {0}', 'SEMAINE · {0}', 'SEMANA · {0}', 'SEMANA · {0}'),
+    @('24H ACTIVITY (THIS PC)', 'АКТИВНОСТЬ ЗА 24 Ч (ЭТОТ ПК)', 'ACTIVITÉ 24 H (CE PC)', 'ATIVIDADE 24H (ESTE PC)', 'ACTIVIDAD 24 H (ESTE PC)'),
+    @('{0} turns · {1} tok', '{0} ходов · {1} ток.', '{0} tours · {1} jetons', '{0} turnos · {1} tok', '{0} turnos · {1} tok'),
+    @('LOCAL 5H ESTIMATE', 'ЛОКАЛЬНАЯ ОЦЕНКА 5 Ч', 'ESTIMATION LOCALE 5 H', 'ESTIMATIVA LOCAL 5H', 'ESTIMACIÓN LOCAL 5 H'),
+    @('{0} weighted tok', '{0} взвеш. ток.', '{0} jetons pondérés', '{0} tok ponderados', '{0} tok ponderados'),
+    @('Plan usage via /usage · {0}', 'Расход плана из /usage · {0}', 'Usage du forfait via /usage · {0}', 'Uso do plano via /usage · {0}', 'Uso del plan vía /usage · {0}'),
+    @('/usage stale ({0}): {1}', '/usage устарел ({0}): {1}', '/usage périmé ({0}) : {1}', '/usage desatualizado ({0}): {1}', '/usage desactualizado ({0}): {1}'),
+    @('{0}s ago', '{0} с назад', 'il y a {0} s', 'há {0}s', 'hace {0} s'),
+    @('{0}m ago', '{0} мин назад', 'il y a {0} min', 'há {0}min', 'hace {0} min'),
+    @('24h: {0} requests · {1} sessions', '24 ч: {0} запросов · {1} сессий', '24 h : {0} requêtes · {1} sessions', '24h: {0} pedidos · {1} sessões', '24 h: {0} peticiones · {1} sesiones'),
+    @('7d: {0} requests · {1} sessions', '7 д: {0} запросов · {1} сессий', '7 j : {0} requêtes · {1} sessions', '7d: {0} pedidos · {1} sessões', '7 d: {0} peticiones · {1} sesiones'),
+    @('{0} turns · {1} tokens (24h)', '{0} ходов · {1} токенов (24 ч)', '{0} tours · {1} jetons (24 h)', '{0} turnos · {1} tokens (24h)', '{0} turnos · {1} tokens (24 h)'),
+    @('Latest model: {0}', 'Последняя модель: {0}', 'Dernier modèle : {0}', 'Último modelo: {0}', 'Último modelo: {0}'),
+    @('Real usage unavailable: {0}', 'Реальный расход недоступен: {0}', 'Usage réel indisponible : {0}', 'Uso real indisponível: {0}', 'Uso real no disponible: {0}'),
+    @('Fetching real usage from claude /usage...', 'Получаю реальный расход из claude /usage...', 'Lecture de l''usage réel via claude /usage...', 'Buscando o uso real no claude /usage...', 'Obteniendo el uso real de claude /usage...'),
+    @('Estimate from local logs (not your plan limit)', 'Оценка по локальным логам (не лимит плана)', 'Estimation d''après les journaux locaux (pas votre limite)', 'Estimativa dos logs locais (não é o limite do plano)', 'Estimación con registros locales (no es el límite del plan)'),
+    @('{0} CLI', 'CLI: {0}', '{0} CLI', '{0} CLI', '{0} CLI'),
+    @(' · {0} working', ' · работают: {0}', ' · {0} au travail', ' · {0} trabalhando', ' · {0} trabajando'),
+    @(' · {0} waiting', ' · ждут: {0}', ' · {0} en attente', ' · {0} esperando', ' · {0} esperando'),
+    @(' · idle', ' · простой', ' · inactif', ' · ocioso', ' · inactivo'),
+    @('Claude Code running ({0})', 'Claude Code запущен ({0})', 'Claude Code en cours ({0})', 'Claude Code rodando ({0})', 'Claude Code en marcha ({0})'),
+    @('Usage rising (Claude app / web)', 'Расход растёт (приложение / веб)', 'Usage en hausse (appli / web)', 'Uso subindo (app / web)', 'Uso en aumento (app / web)'),
+    @('No active sessions', 'Нет активных сессий', 'Aucune session active', 'Nenhuma sessão ativa', 'Sin sesiones activas'),
+    # ---- Antigravity provider
+    @('{0} weekly limit {1}', '{0}: недельный лимит {1}', '{0} : limite hebdo {1}', '{0}: limite semanal {1}', '{0}: límite semanal {1}'),
+    @('{0} 5h limit {1}', '{0}: лимит 5 ч {1}', '{0} : limite 5 h {1}', '{0}: limite 5h {1}', '{0}: límite 5 h {1}'),
+    @(' · back in {0}', ' · вернётся через {0}', ' · de retour dans {0}', ' · volta em {0}', ' · vuelve en {0}'),
+    @('ACTIVE CONTEXT · 1M', 'АКТИВНЫЙ КОНТЕКСТ · 1M', 'CONTEXTE ACTIF · 1M', 'CONTEXTO ATIVO · 1M', 'CONTEXTO ACTIVO · 1M'),
+    @('Plan quotas via agy /usage · {0}', 'Квоты плана из agy /usage · {0}', 'Quotas via agy /usage · {0}', 'Cotas do plano via agy /usage · {0}', 'Cuotas del plan vía agy /usage · {0}'),
+    @('agy /usage stale ({0}): {1}', 'agy /usage устарел ({0}): {1}', 'agy /usage périmé ({0}) : {1}', 'agy /usage desatualizado ({0}): {1}', 'agy /usage desactualizado ({0}): {1}'),
+    @('Real quota unavailable: {0}', 'Реальная квота недоступна: {0}', 'Quota réel indisponible : {0}', 'Cota real indisponível: {0}', 'Cuota real no disponible: {0}'),
+    @('Fetching real quota from agy /usage...', 'Получаю квоту из agy /usage...', 'Lecture du quota via agy /usage...', 'Buscando a cota no agy /usage...', 'Obteniendo la cuota de agy /usage...'),
+    @('Estimate from local logs (not a plan limit)', 'Оценка по локальным логам (не лимит плана)', 'Estimation d''après les journaux locaux (pas une limite)', 'Estimativa dos logs locais (não é limite do plano)', 'Estimación con registros locales (no es un límite del plan)'),
+    @('{0} model steps · {1} tokens (24h)', '{0} шагов модели · {1} токенов (24 ч)', '{0} étapes du modèle · {1} jetons (24 h)', '{0} passos do modelo · {1} tokens (24h)', '{0} pasos del modelo · {1} tokens (24 h)'),
+    @('Context: {0} / 1.0M · {1} subagent calls', 'Контекст: {0} / 1.0M · вызовов субагентов: {1}', 'Contexte : {0} / 1.0M · {1} appels de sous-agents', 'Contexto: {0} / 1.0M · {1} chamadas de subagentes', 'Contexto: {0} / 1.0M · {1} llamadas a subagentes'),
+    @('{0} steps · {1} subagents', '{0} шагов · {1} субагентов', '{0} étapes · {1} sous-agents', '{0} passos · {1} subagentes', '{0} pasos · {1} subagentes'),
+    @('{0} convs', 'диалогов: {0}', '{0} conversations', '{0} conversas', '{0} conversaciones'),
+    @(' · {0} streaming', ' · пишут: {0}', ' · {0} en cours', ' · {0} transmitindo', ' · {0} transmitiendo'),
+    @(' · open', ' · открыто', ' · ouvert', ' · aberto', ' · abierto'),
+    # ---- Codex provider
+    @('No limits yet: shown after Codex replies once', 'Лимитов пока нет: появятся после первого ответа Codex', 'Pas encore de limites : affichées après une réponse de Codex', 'Ainda sem limites: aparecem depois que o Codex responder', 'Aún sin límites: aparecen cuando Codex responda una vez'),
+    @('5h limit resets in {0}', 'Лимит 5 ч сбросится через {0}', 'Limite 5 h réinit. dans {0}', 'Limite 5h reinicia em {0}', 'El límite de 5 h se reinicia en {0}'),
+    @('5h limit has reset (waiting for next Codex run)', 'Лимит 5 ч сброшен (ждём следующего запуска Codex)', 'Limite 5 h réinitialisée (en attente de Codex)', 'Limite 5h reiniciou (aguardando o Codex)', 'El límite de 5 h se reinició (esperando a Codex)'),
+    @('WEEK · CODEX', 'НЕДЕЛЯ · CODEX', 'SEMAINE · CODEX', 'SEMANA · CODEX', 'SEMANA · CODEX'),
+    @('SESSIONS (24H)', 'СЕССИИ (24 Ч)', 'SESSIONS (24 H)', 'SESSÕES (24H)', 'SESIONES (24 H)'),
+    @('{0} sessions', 'сессий: {0}', '{0} sessions', '{0} sessões', '{0} sesiones'),
+    @('{0} CLI running', 'CLI запущено: {0}', '{0} CLI en cours', '{0} CLI rodando', '{0} CLI en marcha'),
+    @('Recent CLI session', 'Недавняя сессия CLI', 'Session CLI récente', 'Sessão recente do CLI', 'Sesión reciente de CLI'),
+    @('Idle', 'Простой', 'Inactif', 'Ocioso', 'Inactivo'),
+    @('Waiting for Codex to log its limits', 'Ждём, пока Codex запишет лимиты', 'En attente des limites de Codex', 'Aguardando o Codex registrar os limites', 'Esperando a que Codex registre sus límites'),
+    @('Plan limits from Codex CLI logs', 'Лимиты плана из логов Codex CLI', 'Limites du forfait d''après les journaux de Codex', 'Limites do plano pelos logs do Codex', 'Límites del plan de los registros de Codex'),
+    # ---- OpenChamber provider
+    @('REVIEW · DIFFS TODAY', 'РЕВЬЮ · ПРАВОК СЕГОДНЯ', 'REVUE · DIFFS DU JOUR', 'REVISÃO · DIFFS HOJE', 'REVISIÓN · DIFFS HOY'),
+    @('Show / Hide Floating Card', 'Показать / скрыть карточку', 'Afficher / masquer la carte', 'Mostrar / ocultar o cartão', 'Mostrar / ocultar la tarjeta'),
+    @('Customize Skins & Themes...', 'Скины и темы...', 'Skins et thèmes...', 'Skins e temas...', 'Skins y temas...'),
+    @('Reset Dock Positions', 'Сбросить позиции', 'Réinitialiser les positions', 'Redefinir posições', 'Restablecer posiciones'),
+    @('Open Widget Folder', 'Открыть папку виджета', 'Ouvrir le dossier du widget', 'Abrir pasta do widget', 'Abrir carpeta del widget'),
+    @('Exit', 'Выход', 'Quitter', 'Sair', 'Salir'),
+    @('{0} · 24H TOKENS', '{0} · ТОКЕНЫ ЗА 24Ч', '{0} · TOKENS 24H', '{0} · TOKENS 24H', '{0} · TOKENS 24H'),
+    @('{0} sessions · {1} tokens (24h)', 'сессий: {0} · токенов: {1} (24ч)', '{0} sessions · {1} tokens (24h)', '{0} sessões · {1} tokens (24h)', '{0} sesiones · {1} tokens (24h)'),
+    @('{0} sessions · {1} tok', 'сессий: {0} · {1} ток.', '{0} sessions · {1} tok', '{0} sessões · {1} tok', '{0} sesiones · {1} tok'),
+    @('{0} tok · {1} sessions', '{0} ток. · сессий: {1}', '{0} tok · {1} sessions', '{0} tok · {1} sessões', '{0} tok · {1} sesiones'),
+    @('{0} sessions today', 'сессий сегодня: {0}', '{0} sessions aujourd''hui', '{0} sessões hoje', '{0} sesiones hoy'),
+    @('{0} file diffs', 'правок файлов: {0}', '{0} diffs de fichiers', '{0} diffs de arquivos', '{0} diffs de archivos'),
+    @('{0} instance', 'экземпляров: {0}', '{0} instance', '{0} instância', '{0} instancia'),
+    @('{0} working', 'работают: {0}', '{0} au travail', '{0} trabalhando', '{0} trabajando'),
+    @('ready', 'готово', 'prêt', 'pronto', 'listo'),
+    @('Model: {0}', 'Модель: {0}', 'Modèle : {0}', 'Modelo: {0}', 'Modelo: {0}'),
+    @('Latest model: {0} · {1} diffs', 'Последняя модель: {0} · правок: {1}', 'Dernier modèle : {0} · {1} diffs', 'Último modelo: {0} · {1} diffs', 'Último modelo: {0} · {1} diffs'),
+    @('OpenCode DB live · {0}', 'База OpenCode онлайн · {0}', 'Base OpenCode en direct · {0}', 'Banco OpenCode ao vivo · {0}', 'BD de OpenCode en vivo · {0}'),
+    @('{0} tokens today · {1}% of your {2} daily target', '{0} токенов сегодня · {1}% от цели {2} в день', '{0} jetons aujourd''hui · {1} % de votre objectif de {2}', '{0} tokens hoje · {1}% da sua meta diária de {2}', '{0} tokens hoy · {1}% de tu objetivo diario de {2}'),
+    @('{0}% of ${1} daily budget · {2} tok', '{0}% дневного бюджета ${1} · {2} ток.', '{0} % du budget de {1} $ · {2} jetons', '{0}% do orçamento diário de US${1} · {2} tok', '{0}% del presupuesto diario de ${1} · {2} tok'),
+    # ---- Online: sessions, status, versions
+    @('No Claude Code sessions running', 'Сессии Claude Code не запущены', 'Aucune session Claude Code en cours', 'Nenhuma sessão do Claude Code rodando', 'No hay sesiones de Claude Code en marcha'),
+    @('working', 'работает', 'au travail', 'trabalhando', 'trabajando'),
+    @('waiting for you', 'ждёт вас', 'vous attend', 'esperando você', 'te espera'),
+    @('idle', 'простой', 'inactif', 'ocioso', 'inactiva'),
+    @('waiting: {0}', 'ждёт: {0}', 'en attente : {0}', 'aguardando: {0}', 'esperando: {0}'),
+    @('Checking service status...', 'Проверяю статус сервиса...', 'Vérification de l''état du service...', 'Verificando o status do serviço...', 'Comprobando el estado del servicio...'),
+    @('Degraded: {0}', 'Сбои: {0}', 'Dégradé : {0}', 'Degradado: {0}', 'Degradado: {0}'),
+    @('Click to open {0}', 'Щёлкните, чтобы открыть {0}', 'Cliquez pour ouvrir {0}', 'Clique para abrir {0}', 'Haz clic para abrir {0}'),
+    @('Claude Code {0} → {1} · click to update', 'Claude Code {0} → {1} · щёлкните для обновления', 'Claude Code {0} → {1} · cliquez pour mettre à jour', 'Claude Code {0} → {1} · clique para atualizar', 'Claude Code {0} → {1} · haz clic para actualizar'),
+    @('What''s new since {0}', 'Что нового после {0}', 'Nouveautés depuis {0}', 'Novidades desde {0}', 'Novedades desde {0}'),
+    @('Loading what''s new...', 'Загружаю новинки...', 'Chargement des nouveautés...', 'Carregando novidades...', 'Cargando novedades...'),
+    @('No changelog entries yet.', 'Записей в журнале изменений пока нет.', 'Pas encore d''entrées dans le journal.', 'Ainda sem itens no changelog.', 'Aún no hay entradas en el registro de cambios.'),
+    @('...and {0} more', '...и ещё {0}', '...et {0} de plus', '...e mais {0}', '...y {0} más'),
+    @('Click to run claude update', 'Щёлкните, чтобы запустить claude update', 'Cliquez pour lancer claude update', 'Clique para rodar claude update', 'Haz clic para ejecutar claude update'),
+    @('Claude Code {0} (up to date)', 'Claude Code {0} (актуальная)', 'Claude Code {0} (à jour)', 'Claude Code {0} (atualizado)', 'Claude Code {0} (actualizado)'),
+    @('Click to open the Claude Code changelog', 'Щёлкните, чтобы открыть журнал изменений Claude Code', 'Cliquez pour ouvrir le journal de Claude Code', 'Clique para abrir o changelog do Claude Code', 'Haz clic para abrir el registro de cambios de Claude Code'),
+    @('Claude Code: checking version...', 'Claude Code: проверяю версию...', 'Claude Code : vérification de la version...', 'Claude Code: verificando versão...', 'Claude Code: comprobando versión...'),
+    @('Claude Code: not installed', 'Claude Code: не установлен', 'Claude Code : non installé', 'Claude Code: não instalado', 'Claude Code: no instalado'),
+    @('Downloading AI Usage Widget {0}...', 'Скачиваю AI Usage Widget {0}...', 'Téléchargement d''AI Usage Widget {0}...', 'Baixando o AI Usage Widget {0}...', 'Descargando AI Usage Widget {0}...'),
+    @('AI Usage Widget {0}: {1} - click to retry', 'AI Usage Widget {0}: {1} — щёлкните, чтобы повторить', 'AI Usage Widget {0} : {1} — cliquez pour réessayer', 'AI Usage Widget {0}: {1} — clique para tentar de novo', 'AI Usage Widget {0}: {1} — haz clic para reintentar'),
+    @('AI Usage Widget {0} is out (you have {1}) - click to update', 'Вышел AI Usage Widget {0} (у вас {1}) — щёлкните для обновления', 'AI Usage Widget {0} est sorti (vous avez {1}) — cliquez pour mettre à jour', 'Saiu o AI Usage Widget {0} (você tem {1}) — clique para atualizar', 'Salió AI Usage Widget {0} (tienes {1}) — haz clic para actualizar'),
+    @('What''s new in {0}', 'Что нового в {0}', 'Nouveautés de {0}', 'Novidades da {0}', 'Novedades de {0}'),
+    @('This is a git copy: click to open the release page', 'Это копия из git: щёлкните, чтобы открыть страницу релиза', 'Copie git : cliquez pour ouvrir la page de la version', 'Esta é uma cópia git: clique para abrir a página da versão', 'Es una copia de git: haz clic para abrir la página de la versión'),
+    @('Click to download and install it; your settings stay', 'Щёлкните, чтобы скачать и установить; настройки сохранятся', 'Cliquez pour la télécharger et l''installer ; vos réglages restent', 'Clique para baixar e instalar; seus ajustes ficam', 'Haz clic para descargarla e instalarla; tus ajustes se mantienen'),
+    @('AI Usage Widget {0} (up to date)', 'AI Usage Widget {0} (актуальная)', 'AI Usage Widget {0} (à jour)', 'AI Usage Widget {0} (atualizado)', 'AI Usage Widget {0} (actualizado)'),
+    @('Click to open the releases page', 'Щёлкните, чтобы открыть страницу релизов', 'Cliquez pour ouvrir la page des versions', 'Clique para abrir a página de versões', 'Haz clic para abrir la página de versiones'),
+    @('AI Usage Widget {0} is out', 'Вышел AI Usage Widget {0}', 'AI Usage Widget {0} est sorti', 'Saiu o AI Usage Widget {0}', 'Salió AI Usage Widget {0}'),
+    @('Click the version line in the card''s details to update.', 'Чтобы обновиться, щёлкните строку версии в подробностях карточки.', 'Cliquez sur la ligne de version dans les détails de la carte pour mettre à jour.', 'Clique na linha da versão nos detalhes do cartão para atualizar.', 'Haz clic en la línea de versión en los detalles de la tarjeta para actualizar.'),
+    # ---- Alerts, tray, menus
+    @('{0} at {1}', '{0}: {1}', '{0} à {1}', '{0} em {1}', '{0} al {1}'),
+    @(' - nearly at the limit', ' — почти лимит', ' — presque à la limite', ' — quase no limite', ' — casi en el límite'),
+    @('Usage limit warning', 'Предупреждение о лимите', 'Alerte de limite', 'Aviso de limite', 'Aviso de límite'),
+    @('Skin ({0})', 'Скин ({0})', 'Costume ({0})', 'Roupa ({0})', 'Disfraz ({0})'),
+    @('Play Animation', 'Анимация', 'Jouer une animation', 'Tocar animação', 'Reproducir animación'),
+    @('Mascot Mood', 'Настроение', 'Humeur', 'Humor', 'Estado de ánimo'),
+    @('Customize Widget...', 'Настроить виджет...', 'Personnaliser le widget...', 'Personalizar o widget...', 'Personalizar el widget...'),
+    @('Sky (preview)', 'Небо (просмотр)', 'Ciel (aperçu)', 'Céu (prévia)', 'Cielo (vista previa)'),
+    @('Live', 'Сейчас', 'En direct', 'Ao vivo', 'En directo'),
+    @('Dawn', 'Рассвет', 'Aube', 'Amanhecer', 'Amanecer'),
+    @('Day', 'День', 'Jour', 'Dia', 'Día'),
+    @('Dusk', 'Закат', 'Crépuscule', 'Entardecer', 'Atardecer'),
+    @('Night', 'Ночь', 'Nuit', 'Noite', 'Noche'),
+    @('Clear', 'Ясно', 'Dégagé', 'Limpo', 'Despejado'),
+    @('Cloudy', 'Облачно', 'Nuageux', 'Nublado', 'Nublado'),
+    @('Fog', 'Туман', 'Brouillard', 'Neblina', 'Niebla'),
+    @('Rain', 'Дождь', 'Pluie', 'Chuva', 'Lluvia'),
+    @('Snow', 'Снег', 'Neige', 'Neve', 'Nieve'),
+    @('Thunderstorm', 'Гроза', 'Orage', 'Tempestade', 'Tormenta')
+)
+
+$Lx = @{}
+foreach ($l in $LxLangs) { $Lx[$l] = @{} }
+foreach ($row in $LxRows) { for ($i = 0; $i -lt $LxLangs.Count; $i++) { $Lx[$LxLangs[$i]][$row[0]] = $row[$i + 1] } }
+
+function L([string]$en) {
+    $lang = Get-Lang
+    if ($lang -eq 'en' -or -not $Lx.ContainsKey($lang)) { return $en }
+    $t = $Lx[$lang][$en]
+    if ($t) { return $t }
+    return $en
+}
+function Lf([string]$en) { return (L $en) -f $args }
+
+# Translate a window's texts in place (TextBlock.Text, Content, ToolTip, Header); the English
+# originals are remembered per element, so switching language again (or back) works
+$script:UiOriginal = New-Object 'System.Runtime.CompilerServices.ConditionalWeakTable[object, System.Collections.Hashtable]'
+function Convert-UiLanguage($root) {
+    if (-not $root) { return }
+    $seen = New-Object 'System.Collections.Generic.HashSet[object]'
+    $stack = New-Object System.Collections.Stack
+    $stack.Push($root)
+    while ($stack.Count) {
+        $el = $stack.Pop()
+        if (-not $el -or -not $seen.Add($el)) { continue }
+        $orig = $null
+        if (-not $script:UiOriginal.TryGetValue($el, [ref]$orig)) {
+            $orig = @{}
+            foreach ($p in 'Text', 'Content', 'ToolTip', 'Header') {
+                $prop = $el.GetType().GetProperty($p)
+                if ($prop -and $prop.CanWrite) {
+                    $v = $prop.GetValue($el, $null)
+                    if ($v -is [string] -and $v -match '[A-Za-z]') { $orig[$p] = $v }
+                }
+            }
+            $script:UiOriginal.Add($el, $orig)
+        }
+        foreach ($p in @($orig.Keys)) { try { $el.GetType().GetProperty($p).SetValue($el, (L $orig[$p]), $null) } catch {} }
+        if ($el -is [System.Windows.DependencyObject]) {
+            foreach ($c in [System.Windows.LogicalTreeHelper]::GetChildren($el)) { if ($c -is [System.Windows.DependencyObject]) { $stack.Push($c) } }
+        }
+    }
+}

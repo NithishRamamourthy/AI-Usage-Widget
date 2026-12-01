@@ -151,9 +151,9 @@ Register-UsageProvider @{
         $appCfg = Get-AppCfg 'antigravity'
         $ctxPct = [int][math]::Min(100, [math]::Round(($latestCtx * 100.0) / 1000000.0))
         $badge  = Format-ModelShortName $(if ($latestModel) { $latestModel } else { 'GEMINI 4' })
-        $sessTxt = "$([math]::Max(1, $activeConvs)) convs" + $(if ($busyCount) { " · $busyCount streaming" } elseif ($cliProcs.Count) { ' · CLI' } else { ' · open' })
-        $day1 = "$stepsToday model steps · $(Format-CompactTokens $tokToday) tokens (24h)"
-        $day2 = "Context: $(Format-CompactTokens $latestCtx) / 1.0M · $subagentRuns subagent calls"
+        $sessTxt = (Lf '{0} convs' ([math]::Max(1, $activeConvs))) + $(if ($busyCount) { Lf ' · {0} streaming' $busyCount } elseif ($cliProcs.Count) { ' · CLI' } else { L ' · open' })
+        $day1 = Lf '{0} model steps · {1} tokens (24h)' $stepsToday (Format-CompactTokens $tokToday)
+        $day2 = Lf 'Context: {0} / 1.0M · {1} subagent calls' (Format-CompactTokens $latestCtx) $subagentRuns
 
         $q = $st.quota
         if ($q) {
@@ -171,22 +171,22 @@ Register-UsageProvider @{
             $pct  = $(if ($heroWeek) { $week } elseif ($null -ne $five) { $five } else { [int]$week })
             $pct2 = $(if ($heroWeek) { $five } else { $week })
             $heroReset = $(if ($heroWeek) { $mine.weekReset } else { $mine.fiveReset })
-            $resetIn = { param($dt) if ($dt -and $dt -gt (Get-Date)) { "resets in $(Format-ResetSpan $dt)" } elseif ($dt) { 'has reset' } else { '' } }
+            $resetIn = { param($dt) if ($dt -and $dt -gt (Get-Date)) { Lf 'resets in {0}' (Format-ResetSpan $dt) } elseif ($dt) { L 'has reset' } else { '' } }
 
-            $resetTxt = "$(& $short $mine) $(if ($heroWeek) { 'weekly' } else { '5h' }) limit $(& $resetIn $heroReset)"
+            $resetTxt = $(if ($heroWeek) { Lf '{0} weekly limit {1}' (& $short $mine) (& $resetIn $heroReset) } else { Lf '{0} 5h limit {1}' (& $short $mine) (& $resetIn $heroReset) })
             if ($heroWeek) { $r1Lbl = "$(& $short $mine) · 5H"; $r1Pct = [int]$five; $r1Val = "$five% · $(& $resetIn $mine.fiveReset)" }
             else           { $r1Lbl = "$(& $short $mine) · WEEK"; $r1Pct = [int]$week; $r1Val = "$week% · $(& $resetIn $mine.weekReset)" }
             if ($other) {
                 $o5 = Get-AgWindowUsed $other.fiveUsed $other.fiveReset
                 $ow = Get-AgWindowUsed $other.weekUsed $other.weekReset
                 $r2Lbl = "$(& $short $other) · 5H / WEEK"; $r2Pct = [int]$o5
-                $r2Val = "$o5% / $ow%" + $(if ($o5 -ge 100 -and $other.fiveReset -gt $now) { " · back in $(Format-ResetSpan $other.fiveReset)" } else { '' })
+                $r2Val = "$o5% / $ow%" + $(if ($o5 -ge 100 -and $other.fiveReset -gt $now) { Lf ' · back in {0}' (Format-ResetSpan $other.fiveReset) } else { '' })
             } else {
-                $r2Lbl = 'ACTIVE CONTEXT · 1M'; $r2Pct = $ctxPct; $r2Val = "$(Format-CompactTokens $latestCtx) / 1.0M"
+                $r2Lbl = L 'ACTIVE CONTEXT · 1M'; $r2Pct = $ctxPct; $r2Val = "$(Format-CompactTokens $latestCtx) / 1.0M"
             }
             $ageS = [int]($now - $q.at).TotalSeconds
-            $ageTxt = $(if ($ageS -lt 90) { "${ageS}s ago" } else { "$([int]($ageS / 60))m ago" })
-            $statusTxt = $(if ($st.lastError) { "agy /usage stale ($ageTxt): $($st.lastError)" } else { "Plan quotas via agy /usage · $ageTxt" })
+            $ageTxt = $(if ($ageS -lt 90) { Lf '{0}s ago' $ageS } else { Lf '{0}m ago' ([int]($ageS / 60)) })
+            $statusTxt = $(if ($st.lastError) { Lf 'agy /usage stale ({0}): {1}' $ageTxt $st.lastError } else { Lf 'Plan quotas via agy /usage · {0}' $ageTxt })
             $isEstimate = $false
             $displayNum = "$pct"
         } else {
@@ -194,10 +194,10 @@ Register-UsageProvider @{
             $tokTarget = [math]::Max(200000, [int64]$appCfg.dailyTokenTarget)
             $pct = [int][math]::Min(99, [math]::Round(($eff5h * 100.0) / $tokTarget))
             $pct2 = $null; $heroReset = $null
-            $resetTxt = $(if ($st.lastError) { "Real quota unavailable: $($st.lastError)" } else { 'Fetching real quota from agy /usage...' })
-            $r1Lbl = 'ACTIVE CONTEXT · 1M'; $r1Pct = $ctxPct; $r1Val = "$(Format-CompactTokens $latestCtx) / 1.0M"
-            $r2Lbl = "$badge · 24H"; $r2Pct = [int][math]::Min(100, $stepsToday); $r2Val = "$stepsToday steps · $subagentRuns subagents"
-            $statusTxt = 'Estimate from local logs (not a plan limit)'
+            $resetTxt = $(if ($st.lastError) { Lf 'Real quota unavailable: {0}' $st.lastError } else { L 'Fetching real quota from agy /usage...' })
+            $r1Lbl = L 'ACTIVE CONTEXT · 1M'; $r1Pct = $ctxPct; $r1Val = "$(Format-CompactTokens $latestCtx) / 1.0M"
+            $r2Lbl = "$badge · 24H"; $r2Pct = [int][math]::Min(100, $stepsToday); $r2Val = Lf '{0} steps · {1} subagents' $stepsToday $subagentRuns
+            $statusTxt = L 'Estimate from local logs (not a plan limit)'
             $isEstimate = $true
             $displayNum = "~$pct"
         }

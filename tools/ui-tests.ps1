@@ -119,6 +119,201 @@ Assert-Ui 'settings: reopening shows the saved choices' { Show-SettingsDialog } 
 $script:Set.sw.Close()
 $script:Cfg.pillShowWeekly = $false; $script:Cfg.petOrder = 'cycle'; $script:Cfg.mascotsRestWhenIdle = $true
 
+# ---- Phase 2: sessions hover list, service status line, versions block
+$script:Snapshots['claude'].sessionsList = @(@{ name = 'widget'; cwd = 'D:\Claude\Widget'; busy = $true; waiting = $false })
+$script:NetFetch['status|https://status.claude.com'] = @{ task = $null; try = (Get-Date); at = (Get-Date)
+    data = (ConvertFrom-StatusSummary '{"status":{"indicator":"none","description":"All Systems Operational"},"components":[],"incidents":[]}') }
+$script:ClaudeVer.local = '2.1.332'
+$script:NetFetch['claude-latest'] = @{ task = $null; try = (Get-Date); at = (Get-Date); data = '2.1.333' }
+$script:NetFetch['claude-changelog'] = @{ task = $null; try = (Get-Date); at = (Get-Date); data = "## 2.1.333`n- A new fix`n## 2.1.332`n- old" }
+$script:NetFetch['widget-release'] = @{ task = $null; try = (Get-Date); at = (Get-Date); data = @{ ver = '9.9.9'; url = 'https://example.invalid'; notes = @('• x'); setupUrl = $null } }
+$script:PinnedIdleApp = 'claude'; $script:FocusedApp = 'claude'; Sync-WidgetUI
+Assert-Ui 'sessions line: hover lists the sessions' {} { [string]$UI.SessionsRow.ToolTip -match 'widget' -and [string]$UI.SessionsRow.ToolTip -match 'D:\\Claude\\Widget' }
+Assert-Ui 'service status line shows for Claude' {} { $UI.ServiceRow.Visibility -eq 'Visible' -and $UI.LineService.Text -eq 'All Systems Operational' -and [string]$UI.ServiceRow.Tag -eq 'https://status.claude.com' }
+Assert-Ui 'versions: Claude Code update offered with what''s new' {} { $UI.LineClaudeVer.Text -match '2\.1\.332.*2\.1\.333' -and [string]$UI.LineClaudeVer.ToolTip -match 'A new fix' -and [string]$UI.LineClaudeVer.ToolTip -notmatch 'old' }
+Assert-Ui 'versions: a newer widget release is offered' {} { $UI.LineWidgetVer.Text -match '9\.9\.9 is out' }
+$script:PinnedIdleApp = 'antigravity'; $script:FocusedApp = 'antigravity'; Sync-WidgetUI
+Assert-Ui 'service status hidden for apps without a status page' {} { $UI.ServiceRow.Visibility -eq 'Collapsed' }
+$script:NetFetch.Remove('widget-release'); $script:PinnedIdleApp = $null
+
+# ---- Phase 3: 7-day chart and top projects
+$script:Hist = @{}
+$base = (Get-Date).AddDays(-3)
+for ($i = 0; $i -lt 30; $i++) { [void](Add-UsageSample 'claude' ([math]::Min(100, $i * 3)) (20 + $i) $base.AddMinutes($i * 30)) }
+$script:Proj = @{ total = @{ widget = 70.0; jobs = 30.0 }; hours = @{}; paths = @{ widget = 'D:\Claude\Widget'; jobs = 'D:\Claude\Job' } }
+$script:ProjAt = Get-Date; $script:ProjTry = Get-Date
+$script:PinnedIdleApp = 'claude'; $script:FocusedApp = 'claude'; Sync-WidgetUI
+Set-DetailsExpanded $true; $win.UpdateLayout()
+Assert-Ui 'chart: drawn with both lines for Claude' {} { $UI.HistPanel.Visibility -eq 'Visible' -and @($UI.HistChart.Children | Where-Object { $_ -is [System.Windows.Shapes.Path] }).Count -ge 2 }
+# hover over the samples: 2 hours after the first one (3 days ago) on a 7-day, 252 px wide chart
+$hoverX = 252.0 * (7 * 1440 - (3 * 1440 - 120)) / (7 * 1440)
+Assert-Ui 'chart: hover shows time and both percentages' { Show-HistPoint $hoverX } { $UI.HistCaption.Text -match '5h \d+%' -and $UI.HistCaption.Text -match 'week \d+%' }
+Assert-Ui 'chart: hover over a gap says no data' { Show-HistPoint 250 } { $UI.HistCaption.Text -match 'no data' }
+Assert-Ui 'projects: top projects with shares' {} { $UI.ProjPanel.Visibility -eq 'Visible' -and $UI.ProjRows.Children.Count -eq 2 -and (@($UI.ProjRows.Children)[0].Children[0].Text -eq 'widget') }
+$script:PinnedIdleApp = 'openchamber'; $script:FocusedApp = 'openchamber'; Sync-WidgetUI
+Assert-Ui 'chart hidden for apps without limits (OpenChamber)' {} { $UI.HistPanel.Visibility -eq 'Collapsed' -and $UI.ProjPanel.Visibility -eq 'Collapsed' }
+Set-DetailsExpanded $false; $script:PinnedIdleApp = $null
+
+# ---- Phase 4: reactions and skin cards
+$script:MzTrack = @{}
+$sn = @{ id = 'claude'; busy = 1; waiting = 0; active = $true; pct = 50; resetAt = (Get-Date).AddHours(2) }
+Step-MascotReactions 'claude' $sn 50
+Assert-Ui 'reaction: a session finishing makes the pet hop' {
+    $script:Mz.act = $null
+    $sn.busy = 0; Step-MascotReactions 'claude' $sn 50
+} { $script:Mz.act -eq 'jump' }
+Assert-Ui 'reaction: a limit reset makes the pet celebrate' {
+    $script:Mz.act = $null
+    $sn.resetAt = (Get-Date).AddHours(5); Step-MascotReactions 'claude' $sn 2
+} { $script:Mz.act -eq 'celebrate' }
+Assert-Ui 'reaction: just switching apps never celebrates' {
+    $script:Mz.act = $null
+    Step-MascotReactions 'codex' @{ busy = 0; waiting = 0; resetAt = (Get-Date).AddHours(1) } 1
+} { -not $script:Mz.act }
+$script:Mz.act = $null
+Assert-Ui 'skin cards: one per skin, plus "your own"' {
+    Show-SettingsDialog; Select-SettingsTab 'Apps'; $script:Set.cmbApp.SelectedItem = 'claude'
+} { $script:Set.skinCards.Children.Count -eq ((Get-SkinsForApp 'claude').Count + 1) }
+Assert-Ui 'skin cards: clicking one picks it, and saving keeps it' {
+    $card = @($script:Set.skinCards.Children | Where-Object { $_.Tag -and $_.Tag.id -eq 'astronaut' })[0]
+    Send-MouseClick $card
+    Send-ButtonClick ($script:SettingsWin.FindName('BtnSaveSettings'))
+} { (Get-AppCfg 'claude').skin -eq 'astronaut' }
+(Get-AppCfg 'claude').skin = 'classic'
+
+# ---- Phase 5: real sky, weather, animated themes
+$script:PinnedIdleApp = 'claude'; $script:FocusedApp = 'claude'; $script:Cfg.theme = 'auto'; $script:Cfg.skyMode = 'real'
+(Get-AppCfg 'claude').scene = 'auto'
+$script:CardSkyMode = ''; Sync-WidgetUI; $win.UpdateLayout()
+Assert-Ui 'sky: real sky by default (time of day)' { for ($i = 0; $i -lt 5; $i++) { Step-CardSky 'claude' } } {
+    $script:CardSkyMode -eq 'real' -and $UI.RealSkyFx.Visibility -eq 'Visible' -and $UI.SkyFx.Visibility -eq 'Collapsed' -and [object]::ReferenceEquals($UI.Sky.Background, $SkyBrush)
+}
+Assert-Ui 'sky: rain preview draws raindrops' { Set-SkyPreview 'day' 63; for ($i = 0; $i -lt 30; $i++) { Step-CardSky 'claude' } } {
+    @($script:Drops | Where-Object { $_.r.Visibility -eq 'Visible' }).Count -gt 3 -and [string]$UI.Sky.ToolTip -match 'moon:'
+}
+Assert-Ui 'sky: snow preview draws flakes, no rain' { Set-SkyPreview 'night' 73; for ($i = 0; $i -lt 30; $i++) { Step-CardSky 'claude' } } {
+    @($script:Flakes | Where-Object { $_.r.Visibility -eq 'Visible' }).Count -gt 3 -and -not @($script:Drops | Where-Object { $_.r.Visibility -eq 'Visible' }).Count
+}
+Set-SkyPreview '' $null
+Assert-Ui 'sky: moon phase in range' {} { $mi = Get-MoonInfo; $mi.lit -ge 0 -and $mi.lit -le 100 -and $mi.name -ge 0 -and $mi.name -le 7 }
+Assert-Ui 'sky: an app can keep its own sky' { (Get-AppCfg 'claude').scene = 'matrix'; Step-CardSky 'claude' } {
+    $script:CardSkyMode -eq 'app' -and $UI.SkyFx.Visibility -eq 'Visible' -and $UI.RealSkyFx.Visibility -eq 'Collapsed'
+}
+(Get-AppCfg 'claude').scene = 'auto'
+foreach ($th in 'halloween', 'christmas', 'cyberpunk', 'space', 'ocean') {
+    $thUnder = $th
+    Assert-Ui "theme '$thUnder': animated scene runs 120 frames" {
+        $script:Cfg.theme = $thUnder; Sync-WidgetUI
+        for ($i = 0; $i -lt 120; $i++) { Step-CardSky 'claude' }
+    } { $script:CardSkyMode -eq "scene:$thUnder" -and -not $script:Scene.broken[$thUnder] -and $Scenes[$thUnder].back.Visibility -eq 'Visible' -and $Scenes[$thUnder].sky.Visibility -eq 'Visible' }
+}
+Assert-Ui 'theme by season picks the season''s scene' { $script:Cfg.theme = 'season'; Step-CardSky 'claude' } { $script:CardSkyMode -eq "scene:$(Get-SeasonThemeId)" -or ((Get-SeasonThemeId) -eq 'auto' -and $script:CardSkyMode -eq 'real') }
+Assert-Ui 'back to auto hides every scene backdrop' { $script:Cfg.theme = 'auto'; Sync-WidgetUI; Step-CardSky 'claude' } { -not @($Scenes.Values | Where-Object { $_.back.Visibility -eq 'Visible' }).Count }
+Assert-Ui 'settings: sky mode saves' {
+    Show-SettingsDialog; Select-SettingsChoice $script:Set.cmbSkyMode 'app'
+    Send-ButtonClick ($script:SettingsWin.FindName('BtnSaveSettings'))
+} { $script:Cfg.skyMode -eq 'app' }
+$script:Cfg.skyMode = 'real'; $script:CardSkyMode = ''; $script:PinnedIdleApp = $null
+
+# ---- Phase 6: Claude Code settings tab (temporary CLAUDE_CONFIG_DIR, never the real one)
+$realCcDir = $env:CLAUDE_CONFIG_DIR
+$env:CLAUDE_CONFIG_DIR = Join-Path $env:TEMP "aiw-cc-ui-$PID"
+[void][IO.Directory]::CreateDirectory($env:CLAUDE_CONFIG_DIR)
+$uiCcFile = Join-Path $env:CLAUDE_CONFIG_DIR 'settings.json'
+[IO.File]::WriteAllText($uiCcFile, "{`n  `"hooks`": {},`n  `"theme`": `"light`"`n}`n")
+$script:CcCache = $null; $script:CcBackedUp = $false
+Assert-Ui 'Claude Code tab: built from settings.json' { Show-SettingsDialog; Select-SettingsTab 'Claude' } {
+    $cbs = @($script:Set.pages.Claude.Children | Where-Object { $_ -is [System.Windows.Controls.CheckBox] })
+    $themeCombo = @($script:Set.pages.Claude.Children | Where-Object { $_ -is [System.Windows.Controls.Grid] } | ForEach-Object { $_.Children[1] } | Where-Object { $_.Tag -eq 'theme' })[0]
+    $cbs.Count -ge 12 -and [string]$themeCombo.SelectedItem.Tag -eq 'light'
+}
+Assert-Ui 'Claude Code tab: a checkbox writes its key at once, others kept' {
+    $fast = @($script:Set.pages.Claude.Children | Where-Object { $_ -is [System.Windows.Controls.CheckBox] -and $_.Tag -eq 'fastMode' })[0]
+    $fast.IsChecked = $true
+    $fast.RaiseEvent((New-Object System.Windows.RoutedEventArgs ([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent)))
+} { $t = [IO.File]::ReadAllText($uiCcFile); $t -match '"fastMode": true' -and $t -match '"hooks"' -and $t -match '"theme": "light"' }
+Assert-Ui 'Claude Code tab: a dropdown writes its key; Default removes it' {
+    $mc = @($script:Set.pages.Claude.Children | Where-Object { $_ -is [System.Windows.Controls.Grid] } | ForEach-Object { $_.Children[1] } | Where-Object { $_.Tag -eq 'model' })[0]
+    Select-SettingsChoice $mc 'sonnet'; $script:CcAfterSet = [IO.File]::ReadAllText($uiCcFile)
+    Select-SettingsChoice $mc ''
+} { $script:CcAfterSet -match '"model": "sonnet"' -and [IO.File]::ReadAllText($uiCcFile) -notmatch '"model"' }
+Assert-Ui 'Claude Code tab: attribution off writes empty bylines' {
+    $at = @($script:Set.pages.Claude.Children | Where-Object { $_ -is [System.Windows.Controls.CheckBox] -and $_.Tag -eq 'attribution' })[0]
+    $at.IsChecked = $false
+    $at.RaiseEvent((New-Object System.Windows.RoutedEventArgs ([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent)))
+} { [IO.File]::ReadAllText($uiCcFile) -match '"commit": ""' }
+$script:Set.sw.Close()
+$env:CLAUDE_CONFIG_DIR = $realCcDir; $script:CcCache = $null; $script:CcBackedUp = $false
+
+# ---- Phase 7: Clawd's panel (Clawd's home is a temp folder in smoke mode)
+Assert-Ui 'panel: all modules loaded' {} { $script:PanelOk -and -not $script:PanelLoadErrors.Count -and $UI.TipBadge.Visibility -eq 'Visible' }
+Assert-Ui 'panel: Clawd''s home is a temp folder in tests' {} { (Get-ClawdHome) -like "$env:TEMP*" }
+Assert-Ui 'panel: header icon opens the panel' { Send-MouseClick $UI.TipBadge } { $advWin.IsVisible }
+Assert-Ui 'panel: a refresh tick runs without errors' { Update-PanelTick } { -not (Test-Path $env:AIW_LOG_FILE) }
+Assert-Ui 'reminders: "in 20 minutes" and "tomorrow 10" are understood' {
+    $script:R1 = ConvertFrom-RemindWhen '+20m'; $script:R2 = ConvertFrom-RemindWhen 'tomorrow 10'
+} {
+    $script:R1 -is [datetime] -and [math]::Abs(($script:R1 - (Get-Date).AddMinutes(20)).TotalMinutes) -lt 2 -and
+    $script:R2 -is [datetime] -and $script:R2.Date -eq (Get-Date).Date.AddDays(1) -and $script:R2.Hour -eq 10
+}
+Assert-Ui 'reminders: a reminder is saved as a file in Clawd''s home' {
+    [void](New-ReminderFile ((Get-Date).AddHours(3)) 'Call the client')
+} { @(Get-Reminders | Where-Object { $_.text -eq 'Call the client' }).Count -eq 1 }
+Assert-Ui 'lists: items added, ticked and cleared' {
+    [void](New-List 'Shopping'); Add-ListItems 'Shopping' 'milk, bread, eggs'
+    Set-ListItemDone 'Shopping' 'bread' $true; Clear-ListDone 'Shopping'
+} { ((Read-List 'Shopping').items | ForEach-Object { $_.text }) -join ',' -eq 'milk,eggs' }
+Assert-Ui 'panel: every tab opens without errors' {
+    foreach ($tb in 'TabChat', 'TabRemind', 'TabTasks', 'TabActions', 'TabLists') {
+        $t = $advWin.FindName($tb)
+        if ($t) { Send-MouseClick $t; Update-Panel -Force }
+    }
+} { -not (Test-Path $env:AIW_LOG_FILE) }
+$advWin.Hide()
+Assert-Ui 'settings: Clawd tab saves panel options' {
+    Show-SettingsDialog; Select-SettingsTab 'Clawd'
+    $script:Set.chkShow['showLists'].IsChecked = $false
+    $script:Set.chkShow['chatCompact'].IsChecked = $false
+    Select-SettingsChoice $script:Set.cmbChatModel 'opus'
+    Send-ButtonClick ($script:SettingsWin.FindName('BtnSaveSettings'))
+} { -not $script:Cfg.showLists -and -not $script:Cfg.chatCompact -and $script:Cfg.chatModel -eq 'opus' }
+$script:Cfg.showLists = $true; $script:Cfg.chatCompact = $true; $script:Cfg.chatModel = 'sonnet'
+
+# ---- Tabbed Settings: tabs switch pages; new Window/Look options save and apply
+Assert-Ui 'settings: tabs switch pages' {
+    Show-SettingsDialog
+    Select-SettingsTab 'Window'
+} { $script:Set.pages['Window'].Visibility -eq 'Visible' -and $script:Set.pages['Look'].Visibility -eq 'Collapsed' }
+Assert-Ui 'settings: clicking a tab opens its page' {
+    Send-MouseClick $script:Set.tabs['Apps']
+} { $script:Set.pages['Apps'].Visibility -eq 'Visible' -and $script:Set.pages['Window'].Visibility -eq 'Collapsed' }
+Assert-Ui 'settings: window options and accent save and apply' {
+    Select-SettingsChoice $script:Set.cmbOpacity '0.9'
+    $script:Set.chkTopmost.IsChecked = $false
+    Select-SettingsChoice $script:Set.cmbTrayClock 'true'
+    $script:Set.chkShow['showMascot'].IsChecked = $false
+    Select-SettingsChoice $script:Set.cmbAccent 'custom'
+    $script:Set.txtAccent.Text = 'f472b6'
+    Send-ButtonClick ($script:SettingsWin.FindName('BtnSaveSettings'))
+} {
+    $script:Cfg.opacity -eq 0.9 -and -not $script:Cfg.topmost -and $script:Cfg.trayResetClock -and
+    -not $script:Cfg.showMascot -and $UI.MascotArea.Visibility -eq 'Collapsed' -and $script:Cfg.accent -eq '#F472B6' -and
+    $win.Opacity -eq 0.9
+}
+Assert-Ui 'settings: a bad accent falls back to the theme' {
+    Show-SettingsDialog
+    Select-SettingsChoice $script:Set.cmbAccent 'custom'
+    $script:Set.txtAccent.Text = 'not a colour'
+    Send-ButtonClick ($script:SettingsWin.FindName('BtnSaveSettings'))
+} { $null -eq $script:Cfg.accent }
+Assert-Ui 'tray tooltip: clock time or countdown' {
+    $script:TipSnap = @{ title = 'CLAUDE USAGE'; displayNum = '42'; displayUnit = '%'; modelBadge = 'OPUS'; resetAt = (Get-Date).Date.AddDays(1).AddHours(1) }
+    $script:Cfg.trayResetClock = $true;  $script:TipClock = Get-TrayTooltip $script:TipSnap
+    $script:Cfg.trayResetClock = $false; $script:TipCount = Get-TrayTooltip $script:TipSnap
+} { $script:TipClock -like 'Claude: 42% (OPUS) · resets tmrw 01:00' -and $script:TipCount -like 'Claude: 42% (OPUS) · resets in *' }
+$script:Cfg.opacity = 0.98; $script:Cfg.topmost = $true; $script:Cfg.showMascot = $true; $script:Cfg.accent = $null
+Apply-WindowPrefs
+
 Assert-Ui 'terrarium: pets stay strictly inside their own lane' {
     $script:Cfg.pillStyle = 'terrarium'
     Build-TaskbarPill (Get-ActiveSnapshots)
@@ -256,5 +451,35 @@ Update-LimitAlerts
 Assert-Ui 'alerts: no repeat at same level' {} { $script:Alerts.Count -eq 1 }
 $c.pct = 5; Update-LimitAlerts; $c.pct = 66; Update-LimitAlerts
 Assert-Ui 'alerts: re-arms after reset' {} { $script:Alerts.Count -eq 2 }
+
+# ---- Languages: switching in Settings translates the open card, pill and tray menu at once
+function Save-TestPng($w, [string]$name) {
+    if (-not $env:AIW_SCREENSHOT_DIR) { return }
+    $w.UpdateLayout(); $el = $w.Content
+    $bmp = New-Object System.Windows.Media.Imaging.RenderTargetBitmap ([int][math]::Max(1, $el.ActualWidth)), ([int][math]::Max(1, $el.ActualHeight)), 96, 96, ([System.Windows.Media.PixelFormats]::Pbgra32)
+    $bmp.Render($el)
+    $enc = New-Object System.Windows.Media.Imaging.PngBitmapEncoder
+    $enc.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($bmp))
+    $fs = [System.IO.File]::Create([System.IO.Path]::Combine($env:AIW_SCREENSHOT_DIR, $name)); $enc.Save($fs); $fs.Close()
+}
+$script:FocusedApp = 'claude'; $script:PinnedIdleApp = $null; $win.Show(); Set-DetailsExpanded $true
+Assert-Ui 'language: Russian from Settings' {
+    Show-SettingsDialog
+    Select-SettingsChoice $script:Set.cmbLang 'ru'
+    Send-ButtonClick ($script:SettingsWin.FindName('BtnSaveSettings'))
+    Sync-WidgetUI
+} { $script:Cfg.language -eq 'ru' -and $miExit.Text -eq 'Выход' -and $UI.LineStatus.Text -notlike 'Plan usage*' -and $UI.LineStatus.Text -notlike 'Estimate from*' }
+Save-TestPng $win 'lang-ru-card.png'
+Assert-Ui 'language: Settings opens translated' { Show-SettingsDialog; Select-SettingsTab 'Look' } {
+    @($script:Set.cmbLang.Items | Where-Object { $_.IsSelected }).Count -eq 1 -and $script:SettingsWin.FindName('BtnSaveSettings').Content -ne 'Apply & Save'
+}
+Save-TestPng $script:SettingsWin 'lang-ru-settings.png'
+Send-MouseClick ($script:SettingsWin.FindName('BtnCloseSettings'))
+Assert-Ui 'language: back to English restores the originals' {
+    Show-SettingsDialog
+    Select-SettingsChoice $script:Set.cmbLang 'en'
+    Send-ButtonClick ($script:SettingsWin.FindName('BtnSaveSettings'))
+    Sync-WidgetUI
+} { $script:Cfg.language -eq 'en' -and $miExit.Text -eq 'Exit' -and -not ($script:SettingsWin -and $script:SettingsWin.IsVisible) }
 
 Write-Host "ui-tests: $script:UiFails failure(s)"
