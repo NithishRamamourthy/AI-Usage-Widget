@@ -1,6 +1,89 @@
 ﻿# ---------------------------------------------------- provider: antigravity ----
-# Reads live Antigravity conversations from ~/.gemini/antigravity/brain/*/.system_generated/logs/transcript.jsonl
-# capturing the exact active model, live streaming status, subagents, and 24h token counts.
+# Real quotas come from the Antigravity CLI: `agy -p /usage` (run in the background every
+# antigravityUsageIntervalSeconds) prints one tab-separated line per model group and window:
+#   Gemini Models           Weekly Limit Remaining      65%   2026-12-04T04:02:59Z
+#   Gemini Models           Five Hour Limit Remaining   91%   2026-12-01T08:50:11Z
+#   Claude and GPT models   Weekly Limit Remaining      50%   2026-12-07T23:07:03Z
+#   Claude and GPT models   Five Hour Limit Remaining    0%   2026-12-01T04:07:03Z
+# Live model, context size and activity come from
+# ~/.gemini/antigravity/brain/*/.system_generated/logs/transcript.jsonl.
+
+$script:AgState = @{
+    exe       = $null
+    probeProc = $null
+    probeFile = [System.IO.Path]::Combine($env:TEMP, "aiw-antigravity-usage-$PID.txt")
+    errFile   = [System.IO.Path]::Combine($env:TEMP, "aiw-antigravity-usage-$PID.err")
+    logFile   = [System.IO.Path]::Combine($env:TEMP, "aiw-antigravity-cli-$PID.log")   # keeps agy from adding a log file per run
+    probeAt   = [datetime]::MinValue
+    quota     = $null      # last successful parse
+    lastError = ''
+}
+try { $script:AgState.exe = (Get-Command agy -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source } catch {}
+
+# -> @{ groups = [ordered]@{ '<group>' = @{ name; fiveUsed; fiveReset; weekUsed; weekReset } }; at }
+function ConvertFrom-AgyUsageText([string]$raw) {
+    if (-not $raw) { return $null }
+    $groups = [ordered]@{}
+    $rx = '(?im)^\s*(.+?)\t+(Weekly|Five Hour) Limit Remaining\t+(\d+)%(?:\t+(\S+))?'
+    foreach ($m in [regex]::Matches($raw, $rx)) {
+        $name = $m.Groups[1].Value.Trim()
+        if (-not $groups.Contains($name)) { $groups[$name] = @{ name = $name; fiveUsed = $null; fiveReset = $null; weekUsed = $null; weekReset = $null } }
+        $used  = 100 - [int]$m.Groups[3].Value
+        $reset = $null
+        if ($m.Groups[4].Success) { try { $reset = [DateTimeOffset]::Parse($m.Groups[4].Value, [System.Globalization.CultureInfo]::InvariantCulture).LocalDateTime } catch {} }
+        if ($m.Groups[2].Value -eq 'Weekly') { $groups[$name].weekUsed = $used; $groups[$name].weekReset = $reset }
+        else                                 { $groups[$name].fiveUsed = $used; $groups[$name].fiveReset = $reset }
+    }
+    if ($groups.Count -eq 0) { return $null }
+    return @{ groups = $groups; at = (Get-Date) }
+}
+
+# Used % of one window, treating a window whose reset time has passed as fresh (0%)
+function Get-AgWindowUsed($used, $reset) {
+    if ($null -eq $used) { return $null }
+    if ($reset -and $reset -lt (Get-Date)) { return 0 }
+    return $used
+}
+
+function Step-AntigravityUsageProbe {
+    $st = $script:AgState
+    if (-not $st.exe) { $st.lastError = 'Antigravity CLI (agy) not found on PATH'; return }
+
+    if ($st.probeProc) {
+        if (-not $st.probeProc.HasExited) {
+            if (((Get-Date) - $st.probeAt).TotalSeconds -gt 60) {
+                try { Stop-Process -Id $st.probeProc.Id -Force -ErrorAction SilentlyContinue } catch {}
+                $st.probeProc = $null
+                $st.lastError = '/usage timed out'
+            }
+            return
+        }
+        $st.probeProc = $null
+        $raw = ''
+        try { if (Test-Path $st.probeFile) { $raw = [System.IO.File]::ReadAllText($st.probeFile, [System.Text.Encoding]::UTF8) } } catch {}
+        $parsed = ConvertFrom-AgyUsageText $raw
+        if ($parsed) { $st.quota = $parsed; $st.lastError = '' }
+        else {
+            $err = ''
+            try { if (Test-Path $st.errFile) { $err = [System.IO.File]::ReadAllText($st.errFile, [System.Text.Encoding]::UTF8) } } catch {}
+            $first = @(("$raw`n$err") -split '\r?\n' | Where-Object { $_.Trim() })[0]
+            $st.lastError = $(if ($first) { $first.Trim() } else { '/usage returned nothing' })
+        }
+    }
+
+    $interval = [math]::Max(30, [int]$script:Cfg.antigravityUsageIntervalSeconds)
+    if (((Get-Date) - $st.probeAt).TotalSeconds -lt $interval) { return }
+    $st.probeAt = Get-Date
+    try {
+        $st.probeProc = Start-Process -FilePath $st.exe `
+            -ArgumentList '-p', '/usage', '--output-format', 'text', '--print-timeout', '45s', '--log-file', "`"$($st.logFile)`"" `
+            -WorkingDirectory $env:TEMP -RedirectStandardOutput $st.probeFile -RedirectStandardError $st.errFile `
+            -WindowStyle Hidden -PassThru
+    } catch {
+        $st.probeProc = $null
+        $st.lastError = "could not start agy: $($_.Exception.Message)"
+    }
+}
 
 Register-UsageProvider @{
     id        = 'antigravity'
@@ -8,13 +91,17 @@ Register-UsageProvider @{
     title     = 'ANTIGRAVITY'
     pillColor = '#FFA78BFA'
     collect   = {
+        Step-AntigravityUsageProbe
+        $st = $script:AgState
+
         $now = Get-Date
-        $cooldown = [double]$script:Cfg.activeCooldownMinutes
         $brainDir = [System.IO.Path]::Combine($env:USERPROFILE, '.gemini', 'antigravity', 'brain')
+        # The IDE, or an interactive agy session (not our own /usage probe)
+        $probeId = $(if ($st.probeProc) { $st.probeProc.Id } else { -1 })
         $procs = @(Get-Process -Name 'Antigravity' -ErrorAction SilentlyContinue)
+        $cliProcs = @(Get-Process -Name 'agy' -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $probeId })
 
         $latestModel = ''
-        $recentWrite = $false
         $busyCount = 0
         $activeConvs = 0
         $subagentRuns = 0
@@ -33,15 +120,12 @@ Register-UsageProvider @{
             $tFiles = @($tFiles | Where-Object { $_ } | Sort-Object LastWriteTime -Descending)
 
             if ($tFiles.Count -gt 0) {
-                $ageMin = ($now - $tFiles[0].LastWriteTime).TotalMinutes
-                if ($ageMin -le $cooldown) { $recentWrite = $true }
-
                 foreach ($tf in $tFiles) {
                     if (($now - $tf.LastWriteTime).TotalMinutes -le 30) { $activeConvs++ }
                     if (($now - $tf.LastWriteTime).TotalSeconds -le 25) { $busyCount++ }
                 }
 
-                # Inspect latest active transcript for live model & current context window
+                # Latest transcript: live model & current context window
                 foreach ($line in (Read-FileTailLines $tFiles[0].FullName 65536)) {
                     if ($line -match '"model"\s*:\s*"([^"]+)"') { $latestModel = $Matches[1] }
                     if ($line -match '"input_tokens"\s*:\s*(\d+)') {
@@ -51,27 +135,72 @@ Register-UsageProvider @{
                     }
                 }
 
-                # Sum 5h weighted load & 24h tokens across transcripts updated in last 24h
-                [int64]$eff5h = 0
                 $win5hCutoff = $now.AddHours(-5)
                 foreach ($tf in @($tFiles | Where-Object { $_.LastWriteTime -ge $dayCutoff } | Select-Object -First 10)) {
-                    $st = Get-CachedJsonlStats $tf
-                    $tokToday     += $st.tokens
-                    $stepsToday   += $st.turns
-                    $subagentRuns += $st.subs
-                    if ($tf.LastWriteTime -ge $win5hCutoff) { $eff5h += $st.effTokens }
+                    $stats = Get-CachedJsonlStats $tf
+                    $tokToday     += $stats.tokens
+                    $stepsToday   += $stats.turns
+                    $subagentRuns += $stats.subs
+                    if ($tf.LastWriteTime -ge $win5hCutoff) { $eff5h += $stats.effTokens }
                 }
             }
         }
 
-        $isActive = ($procs.Count -gt 0) -or $recentWrite
+        # Active only while the IDE or an agy session runs, so it leaves the pill on exit
+        $isActive = ($procs.Count -gt 0) -or ($cliProcs.Count -gt 0)
         $appCfg = Get-AppCfg 'antigravity'
-        $tokTarget = [math]::Max(200000, [int64]$appCfg.dailyTokenTarget)
-        $pct = [int][math]::Min(99, [math]::Round(($eff5h * 100.0) / $tokTarget))
         $ctxPct = [int][math]::Min(100, [math]::Round(($latestCtx * 100.0) / 1000000.0))
-        $subPct = [int][math]::Min(100, $subagentRuns * 10)
+        $badge  = Format-ModelShortName $(if ($latestModel) { $latestModel } else { 'GEMINI 4' })
+        $sessTxt = "$([math]::Max(1, $activeConvs)) convs" + $(if ($busyCount) { " · $busyCount streaming" } elseif ($cliProcs.Count) { ' · CLI' } else { ' · open' })
+        $day1 = "$stepsToday model steps · $(Format-CompactTokens $tokToday) tokens (24h)"
+        $day2 = "Context: $(Format-CompactTokens $latestCtx) / 1.0M · $subagentRuns subagent calls"
 
-        $badge = Format-ModelShortName $(if ($latestModel) { $latestModel } else { 'GEMINI 4' })
+        $q = $st.quota
+        if ($q) {
+            # ---- Real quotas from agy /usage. Headline = the group of the model you're using.
+            $groups = @($q.groups.Values)
+            $isClaudeGpt = $latestModel -match '(?i)claude|gpt|o\d'
+            $mine = @($groups | Where-Object { if ($isClaudeGpt) { $_.name -match '(?i)claude|gpt' } else { $_.name -match '(?i)gemini' } })[0]
+            if (-not $mine) { $mine = $groups[0] }
+            $other = @($groups | Where-Object { $_.name -ne $mine.name })[0]
+            $short = { param($g) if ($g.name -match '(?i)gemini') { 'GEMINI' } elseif ($g.name -match '(?i)claude|gpt') { 'CLAUDE+GPT' } else { $g.name.ToUpper() } }
+
+            $five = Get-AgWindowUsed $mine.fiveUsed $mine.fiveReset
+            $week = Get-AgWindowUsed $mine.weekUsed $mine.weekReset
+            $heroWeek = ($appCfg.mainMetric -eq 'week') -and ($null -ne $week)
+            $pct  = $(if ($heroWeek) { $week } elseif ($null -ne $five) { $five } else { [int]$week })
+            $pct2 = $(if ($heroWeek) { $five } else { $week })
+            $heroReset = $(if ($heroWeek) { $mine.weekReset } else { $mine.fiveReset })
+            $resetIn = { param($dt) if ($dt -and $dt -gt (Get-Date)) { "resets in $(Format-ResetSpan $dt)" } elseif ($dt) { 'has reset' } else { '' } }
+
+            $resetTxt = "$(& $short $mine) $(if ($heroWeek) { 'weekly' } else { '5h' }) limit $(& $resetIn $heroReset)"
+            if ($heroWeek) { $r1Lbl = "$(& $short $mine) · 5H"; $r1Pct = [int]$five; $r1Val = "$five% · $(& $resetIn $mine.fiveReset)" }
+            else           { $r1Lbl = "$(& $short $mine) · WEEK"; $r1Pct = [int]$week; $r1Val = "$week% · $(& $resetIn $mine.weekReset)" }
+            if ($other) {
+                $o5 = Get-AgWindowUsed $other.fiveUsed $other.fiveReset
+                $ow = Get-AgWindowUsed $other.weekUsed $other.weekReset
+                $r2Lbl = "$(& $short $other) · 5H / WEEK"; $r2Pct = [int]$o5
+                $r2Val = "$o5% / $ow%" + $(if ($o5 -ge 100 -and $other.fiveReset -gt $now) { " · back in $(Format-ResetSpan $other.fiveReset)" } else { '' })
+            } else {
+                $r2Lbl = 'ACTIVE CONTEXT · 1M'; $r2Pct = $ctxPct; $r2Val = "$(Format-CompactTokens $latestCtx) / 1.0M"
+            }
+            $ageS = [int]($now - $q.at).TotalSeconds
+            $ageTxt = $(if ($ageS -lt 90) { "${ageS}s ago" } else { "$([int]($ageS / 60))m ago" })
+            $statusTxt = $(if ($st.lastError) { "agy /usage stale ($ageTxt): $($st.lastError)" } else { "Plan quotas via agy /usage · $ageTxt" })
+            $isEstimate = $false
+            $displayNum = "$pct"
+        } else {
+            # ---- No quota yet (first seconds after launch, or agy missing / logged out)
+            $tokTarget = [math]::Max(200000, [int64]$appCfg.dailyTokenTarget)
+            $pct = [int][math]::Min(99, [math]::Round(($eff5h * 100.0) / $tokTarget))
+            $pct2 = $null; $heroReset = $null
+            $resetTxt = $(if ($st.lastError) { "Real quota unavailable: $($st.lastError)" } else { 'Fetching real quota from agy /usage...' })
+            $r1Lbl = 'ACTIVE CONTEXT · 1M'; $r1Pct = $ctxPct; $r1Val = "$(Format-CompactTokens $latestCtx) / 1.0M"
+            $r2Lbl = "$badge · 24H"; $r2Pct = [int][math]::Min(100, $stepsToday); $r2Val = "$stepsToday steps · $subagentRuns subagents"
+            $statusTxt = 'Estimate from local logs (not a plan limit)'
+            $isEstimate = $true
+            $displayNum = "~$pct"
+        }
 
         return @{
             id          = 'antigravity'
@@ -81,27 +210,29 @@ Register-UsageProvider @{
             busy        = $busyCount
             waiting     = 0
             modelBadge  = $badge
-            # Antigravity exposes no quota on disk: this is local 5h tokens vs. your own
-            # dailyTokenTarget, so it is shown with '~' and never triggers limit alerts
-            isEstimate  = $true
+            isEstimate  = $isEstimate
             pct         = $pct
-            displayNum  = "~$pct"
+            pct5h       = $(if ($q -and $null -ne $five) { $five } else { $null })   # the pill always shows this
+            pctWeek     = $(if ($q) { $week } else { $null })                         # added on the pill if pillShowWeekly
+            pct2        = $pct2
+            resetAt     = $heroReset
+            displayNum  = $displayNum
             displayUnit = '%'
             mainColor   = '#FFA78BFA'
             pillColor   = '#FFE0E7FF'
-            resetLine   = "Estimate: $(Format-CompactTokens $eff5h) of $(Format-CompactTokens $tokTarget) target tokens (5h)"
-            row1Lbl     = 'ACTIVE CONTEXT · 1M'
-            row1Val     = "$(Format-CompactTokens $latestCtx) / 1.0M"
-            row1Pct     = $ctxPct
+            resetLine   = $resetTxt
+            row1Lbl     = $r1Lbl
+            row1Val     = $r1Val
+            row1Pct     = $r1Pct
             row1Color   = '#FF818CF8'
-            row2Lbl     = "$badge · 24H"
-            row2Val     = "$stepsToday steps · $subagentRuns subagents"
-            row2Pct     = [math]::Max($subPct, [math]::Min(100, $stepsToday))
+            row2Lbl     = $r2Lbl
+            row2Val     = $r2Val
+            row2Pct     = $r2Pct
             row2Color   = '#FFF472B6'
-            sessionsTxt = "$([math]::Max(1, $activeConvs)) convs" + $(if ($busyCount) { " · $busyCount streaming" } else { ' · open' })
-            statusTxt   = "Estimate from local logs (not a plan limit)" + $(if ($latestModel) { " · $latestModel" } else { '' })
-            dayLine1    = "$stepsToday model steps · $(Format-CompactTokens $tokToday) tokens (24h)"
-            dayLine2    = "Current context: $(Format-CompactTokens $latestCtx) · $subagentRuns subagent calls"
+            sessionsTxt = $sessTxt
+            statusTxt   = $statusTxt
+            dayLine1    = $day1
+            dayLine2    = $day2
             sparkColors = @()
         }
     }

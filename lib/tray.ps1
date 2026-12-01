@@ -76,13 +76,16 @@ function Show-LimitAlert([string]$title, [string]$text, $icon) {
 
 function Stop-AllAndExit {
     try { [Aiw.OutsideClick]::Stop() } catch {}
+    try { [Aiw.PillDock]::Stop() } catch {}
     try { Save-Config $script:Cfg } catch {}
-    foreach ($p in @($script:ClaudeState.probeProc, $script:OCState.probeProc)) {
+    foreach ($p in @($script:ClaudeState.probeProc, $script:AgState.probeProc, $script:OCState.probeProc)) {
         if ($p -and -not $p.HasExited) {
             try { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } catch {}
         }
     }
-    foreach ($f in @($script:ClaudeState.probeFile, $script:ClaudeState.errFile, $script:OCState.probeFile)) {
+    foreach ($f in @($script:ClaudeState.probeFile, $script:ClaudeState.errFile,
+                     $script:AgState.probeFile, $script:AgState.errFile, $script:AgState.logFile,
+                     $script:OCState.probeFile, $script:OCState.errFile)) {
         if ($f -and (Test-Path $f)) { Remove-Item $f -Force -ErrorAction SilentlyContinue }
     }
     $script:Notify.Visible = $false

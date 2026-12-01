@@ -4,19 +4,23 @@
 $DefaultAppConfigs = [ordered]@{
     claude      = [ordered]@{ enabled = $true; skin = 'classic'; scene = 'auto'; mainMetric = 'session'; dailyTokenTarget = 12000000 }
     codex       = [ordered]@{ enabled = $true; skin = 'classic'; scene = 'auto'; mainMetric = 'session'; dailyTokenTarget = 8000000 }
-    antigravity = [ordered]@{ enabled = $true; skin = 'classic'; scene = 'auto'; mainMetric = 'tokens';  dailyTokenTarget = 35000000 }
+    antigravity = [ordered]@{ enabled = $true; skin = 'classic'; scene = 'auto'; mainMetric = 'session'; dailyTokenTarget = 35000000 }
     openchamber = [ordered]@{ enabled = $true; skin = 'classic'; scene = 'auto'; mainMetric = 'budget';  dailyBudgetUsd = 15.0; dailyTokenTarget = 12000000 }
 }
 
 $DefaultConfig = [ordered]@{
     refreshSeconds             = 8
     claudeUsageIntervalSeconds = 90
+    antigravityUsageIntervalSeconds = 120   # how often `agy -p /usage` refreshes Antigravity's real quotas
     activeCooldownMinutes      = 10
     idleBehavior               = 'dot'   # 'dot' = tiny AI Idle pill, 'hide' = hide pill until an app is active
     showPill                   = $true
+    pillStyle                  = 'terrarium' # 'terrarium' (#5), 'mascot-bars' (#1), 'rings' (#3), 'capsules' (#4)
     pillOnAutoHide             = 'follow' # auto-hide taskbar: 'follow' = hide/show with it, 'float' = always visible by the tray
     hideFlyoutOnOutsideClick   = $true   # clicking anywhere outside the widget hides the card
-    pillShowSecondLimit        = $true   # pill shows both limits when known, e.g. "CL 83·79%" (session·week)
+    pillShowWeekly             = $false  # pill: $false = 5-hour usage only, $true = 5-hour + weekly (e.g. "42%·79%")
+    mascotsRestWhenIdle        = $true   # mascots stand still while no app is working on a task
+    petOrder                   = 'cycle' # petting plays: 'cycle' = every animation in order, 'random' = random (never the same twice in a row)
     notifyOnLimits             = $true   # Windows notification when a real limit crosses warnPercent / critPercent
     showFlyoutOnStart          = $true
     expanded                   = $false
@@ -61,7 +65,7 @@ function Write-WidgetLog([string]$kind, [string]$message) {
 function Clear-StaleTempFiles {
     $tmp = $env:TEMP
     foreach ($f in @(Get-ChildItem $tmp -File -Filter 'aiw-*' -ErrorAction SilentlyContinue)) {
-        if ($f.Name -notmatch '^aiw-(?:claude-usage|openchamber)-(\d+)\.(?:txt|err|json)$') { continue }
+        if ($f.Name -notmatch '^aiw-(?:claude-usage|antigravity-usage|antigravity-cli|openchamber)-(\d+)\.(?:txt|err|json|log)$') { continue }
         $ownerPid = [int]$Matches[1]
         if ($ownerPid -eq $PID -or (Get-Process -Id $ownerPid -ErrorAction SilentlyContinue)) { continue }
         try { $f.Delete() } catch {}
@@ -196,61 +200,107 @@ function Read-FileTailLines([string]$path, [int]$maxBytes = 65536) {
     } catch { return @() }
 }
 
-# Cached fast regex token scanner for .jsonl files (skips unchanged files in 0ms)
-# Computes both raw tokens and weighted effective tokens (input + 5*output + 0.06*cache_read)
+# Incremental regex token scanner for .jsonl session logs.
+# Each file's running totals and read offset are cached, so a refresh reads only the bytes
+# appended since last time (a few KB) instead of re-reading up to 2 MB of the live log every
+# 8 seconds, which churned tens of MB of throwaway strings and bloated the process.
+# Computes raw tokens and weighted effective tokens (input + 5*output + 0.05*cache_read).
 $script:JsonlStatsCache = @{}
+$JsonlRx = @{
+    out = [regex]'"output_tokens"\s*:\s*(\d+)'
+    in  = [regex]'"input_tokens"\s*:\s*(\d+)'
+    cr1 = [regex]'"cache_read_input_tokens"\s*:\s*(\d+)'
+    cr2 = [regex]'"cache_read_tokens"\s*:\s*(\d+)'
+    tot = [regex]'"total_tokens"\s*:\s*(\d+)'
+}
+
 function Get-CachedJsonlStats([System.IO.FileInfo]$file, [int]$maxBytes = 2097152) {
-    $key = $file.FullName
+    $key   = $file.FullName
     $ticks = $file.LastWriteTimeUtc.Ticks
-    if ($script:JsonlStatsCache.ContainsKey($key) -and $script:JsonlStatsCache[$key].ticks -eq $ticks) {
-        return $script:JsonlStatsCache[$key]
+    $len   = $file.Length
+    $e = $script:JsonlStatsCache[$key]
+    if ($e -and $e.ticks -eq $ticks -and $e.length -eq $len) { return $e }
+
+    if (-not $e -or $len -lt $e.offset) {
+        # New file, or rewritten/truncated: start over, reading at most the last $maxBytes
+        $start = [math]::Max(0, $len - $maxBytes)
+        $e = @{ offset = [int64]$start; skipPartial = ($start -gt 0); raw = [int64]0; eff = 0.0; maxTot = [int64]0
+                turns = 0; subs = 0; ticks = 0; length = 0; tokens = [int64]0; effTokens = [int64]0 }
     }
-    [int64]$rawTokens = 0
-    [double]$effTokens = 0.0
-    $turns = 0
-    $subs  = 0
-    $rxOut = [regex]'"output_tokens"\s*:\s*(\d+)'
-    $rxIn  = [regex]'"input_tokens"\s*:\s*(\d+)'
-    $rxCr1 = [regex]'"cache_read_input_tokens"\s*:\s*(\d+)'
-    $rxCr2 = [regex]'"cache_read_tokens"\s*:\s*(\d+)'
-    $rxTot = [regex]'"total_tokens"\s*:\s*(\d+)'
-    [int64]$maxTot = 0
+
     try {
         $fs = [System.IO.FileStream]::new($key, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
         try {
-            if ($fs.Length -gt $maxBytes) { [void]$fs.Seek(-$maxBytes, [System.IO.SeekOrigin]::End) }
-            $sr = [System.IO.StreamReader]::new($fs, [System.Text.Encoding]::UTF8)
-            while ($null -ne ($line = $sr.ReadLine())) {
-                if ($line.Contains('output_tokens')) {
-                    $mOut = $rxOut.Match($line)
-                    if ($mOut.Success) {
-                        $turns++
-                        $outV = [int64]$mOut.Groups[1].Value
-                        $inV  = 0; $crV = 0
-                        $mIn = $rxIn.Match($line);  if ($mIn.Success)  { $inV = [int64]$mIn.Groups[1].Value }
-                        $mC1 = $rxCr1.Match($line); if ($mC1.Success)  { $crV += [int64]$mC1.Groups[1].Value }
-                        $mC2 = $rxCr2.Match($line); if ($mC2.Success)  { $crV += [int64]$mC2.Groups[1].Value }
-                        $rawTokens += ($outV + $inV + $crV)
-                        $effTokens += ($inV + 5.0 * $outV + 0.05 * $crV)
-                    }
-                } elseif ($line.Contains('total_tokens')) {
-                    $mT = $rxTot.Match($line)
-                    if ($mT.Success) {
-                        $v = [int64]$mT.Groups[1].Value
-                        if ($v -gt $maxTot) { $maxTot = $v }
+            $n = [int]([math]::Min([int64]([int]::MaxValue), $fs.Length - $e.offset))
+            if ($n -gt 0) {
+                [void]$fs.Seek($e.offset, [System.IO.SeekOrigin]::Begin)
+                $buf = New-Object byte[] $n
+                $got = 0
+                while ($got -lt $n) { $r = $fs.Read($buf, $got, $n - $got); if ($r -le 0) { break }; $got += $r }
+                # Only complete lines; a half-written last line is read next time
+                $lastNl = [Array]::LastIndexOf($buf, [byte]10, $got - 1)
+                if ($lastNl -ge 0) {
+                    $text = [System.Text.Encoding]::UTF8.GetString($buf, 0, $lastNl + 1)
+                    $e.offset += $lastNl + 1
+                    $lines = $text.Split([char]10)
+                    $first = $(if ($e.skipPartial) { 1 } else { 0 })   # started mid-file: first line is partial
+                    $e.skipPartial = $false
+                    for ($i = $first; $i -lt $lines.Length; $i++) {
+                        $line = $lines[$i]
+                        if ($line.Contains('output_tokens')) {
+                            $mOut = $JsonlRx.out.Match($line)
+                            if ($mOut.Success) {
+                                $e.turns++
+                                $outV = [int64]$mOut.Groups[1].Value
+                                $inV = 0; $crV = 0
+                                $m = $JsonlRx.in.Match($line);  if ($m.Success) { $inV  = [int64]$m.Groups[1].Value }
+                                $m = $JsonlRx.cr1.Match($line); if ($m.Success) { $crV += [int64]$m.Groups[1].Value }
+                                $m = $JsonlRx.cr2.Match($line); if ($m.Success) { $crV += [int64]$m.Groups[1].Value }
+                                $e.raw += ($outV + $inV + $crV)
+                                $e.eff += ($inV + 5.0 * $outV + 0.05 * $crV)
+                            }
+                        } elseif ($line.Contains('total_tokens')) {
+                            $mT = $JsonlRx.tot.Match($line)
+                            if ($mT.Success) { $v = [int64]$mT.Groups[1].Value; if ($v -gt $e.maxTot) { $e.maxTot = $v } }
+                        }
+                        if ($line.Contains('invoke_subagent')) { $e.subs++ }
                     }
                 }
-                if ($line.Contains('invoke_subagent')) { $subs++ }
             }
         } finally { $fs.Close() }
     } catch {}
-    if ($maxTot -gt $rawTokens) {
-        $rawTokens = $maxTot
-        $effTokens = $maxTot * 0.25
+
+    if ($e.maxTot -gt $e.raw) { $e.tokens = $e.maxTot; $e.effTokens = [int64]($e.maxTot * 0.25) }
+    else                      { $e.tokens = $e.raw;    $e.effTokens = [int64]$e.eff }
+    $e.ticks = $ticks; $e.length = $len
+    $script:JsonlStatsCache[$key] = $e
+    return $e
+}
+
+# Drop cached totals for log files that no longer exist (deleted / rotated sessions)
+function Clear-JsonlStatsCache {
+    foreach ($k in @($script:JsonlStatsCache.Keys)) {
+        if (-not [System.IO.File]::Exists($k)) { $script:JsonlStatsCache.Remove($k) }
     }
-    $entry = @{ ticks = $ticks; tokens = $rawTokens; effTokens = [int64]$effTokens; turns = $turns; subs = $subs }
-    $script:JsonlStatsCache[$key] = $entry
-    return $entry
+}
+
+# --------------------------------------------------------------- memory ----
+# .NET keeps memory it grew into after a burst of work instead of handing it back to Windows.
+# Every few minutes: a compacting collection, then release the pages the widget isn't using.
+Add-Type -Namespace Win32 -Name Mem -MemberDefinition @'
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    public static extern bool SetProcessWorkingSetSize(System.IntPtr proc, System.IntPtr min, System.IntPtr max);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    public static extern System.IntPtr GetCurrentProcess();
+'@
+function Optimize-WidgetMemory {
+    try {
+        Clear-JsonlStatsCache
+        [System.Runtime.GCSettings]::LargeObjectHeapCompactionMode = [System.Runtime.GCLargeObjectHeapCompactionMode]::CompactOnce
+        [GC]::Collect(2, [GCCollectionMode]::Forced, $true, $true)
+        [GC]::WaitForPendingFinalizers()
+        [void][Win32.Mem]::SetProcessWorkingSetSize([Win32.Mem]::GetCurrentProcess(), [IntPtr]::new(-1), [IntPtr]::new(-1))
+    } catch {}
 }
 
 $script:Cfg = Load-Config

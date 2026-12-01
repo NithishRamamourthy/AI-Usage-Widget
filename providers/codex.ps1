@@ -66,16 +66,18 @@ Register-UsageProvider @{
             }
         }
 
-        $isActive = ($procs.Count -gt 0) -or $recentWrite
+        # Active only while a Codex process runs (CLI or the IDE extension's codex.exe),
+        # so it leaves the pill as soon as you exit instead of after the cooldown
+        $isActive = ($procs.Count -gt 0)
         $appCfg = Get-AppCfg 'codex'
         $tokTarget = [math]::Max(100000, [int64]$appCfg.dailyTokenTarget)
         $tokPct = [int][math]::Min(100, [math]::Round(($tokToday * 100.0) / $tokTarget))
 
         # Real limits come from the CLI's own rate_limits log lines; without them it's a token estimate
         $isEstimate = ($null -eq $primaryPct)
-        $pct = $(if (-not $isEstimate) { $primaryPct } else { $tokPct })
+        $pct = $(if (-not $isEstimate) { $primaryPct } else { 0 })
         $badge = Format-ModelShortName $(if ($latestModel) { $latestModel } else { 'GPT-CODEX' })
-        $resetTxt = $(if ($isEstimate) { "Estimate: $(Format-CompactTokens $tokToday) of $(Format-CompactTokens $tokTarget) target tokens today" }
+        $resetTxt = $(if ($isEstimate) { 'No limits yet: shown after Codex replies once' }
                       elseif ($resetDt -and $resetDt -gt $now) { "5h limit resets in $(Format-ResetSpan $resetDt)" }
                       elseif ($resetDt) { '5h limit has reset (waiting for next Codex run)' }
                       else { '5h limit' })
@@ -96,10 +98,14 @@ Register-UsageProvider @{
             modelBadge  = $badge
             isEstimate  = $isEstimate
             pct         = $pct
+            pct5h       = $primaryPct     # the pill always shows this ($null until Codex logs limits)
+            pctWeek     = $secondaryPct   # added on the pill if pillShowWeekly
             pct2        = $secondaryPct
             resetAt     = $resetDt
-            displayNum  = $(if ($isEstimate) { "~$pct" } else { "$pct" })
-            displayUnit = '%'
+            # Codex has no command that reports limits outside a session, so without logged
+            # rate limits there is nothing real to show (a token-vs-target guess would mislead)
+            displayNum  = $(if ($isEstimate) { '--' } else { "$pct" })
+            displayUnit = $(if ($isEstimate) { '' } else { '%' })
             mainColor   = '#FF34D399'
             pillColor   = '#FF34D399'
             resetLine   = $resetTxt
@@ -112,7 +118,7 @@ Register-UsageProvider @{
             row2Pct     = $tokPct
             row2Color   = '#FF38BDF8'
             sessionsTxt = $(if ($procs.Count -gt 0) { "$($procs.Count) CLI running" } elseif ($recentWrite) { 'Recent CLI session' } else { 'Idle' })
-            statusTxt   = $(if ($isEstimate) { 'Estimate from local logs (no rate limits logged yet)' } else { 'Plan limits from Codex CLI logs' })
+            statusTxt   = $(if ($isEstimate) { 'Waiting for Codex to log its limits' } else { 'Plan limits from Codex CLI logs' })
             dayLine1    = "$sessToday sessions · $(Format-CompactTokens $tokToday) tokens (24h)"
             dayLine2    = "Model: $(if ($latestModel) { $latestModel } else { 'gpt-codex' })"
             sparkColors = @()

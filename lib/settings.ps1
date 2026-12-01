@@ -9,7 +9,8 @@ $script:Set         = $null
 
 # Headline-number choices per app; apps not listed have one fixed metric
 $HeadlineChoices = @{
-    claude = @(@('Session (5h limit)', 'session'), @('Week (all models)', 'week'))
+    claude      = @(@('Session (5h limit)', 'session'), @('Week (all models)', 'week'))
+    antigravity = @(@('5h limit', 'session'), @('Weekly limit', 'week'))
 }
 
 # ComboBox entry that shows a friendly label but stores a config value in Tag
@@ -70,6 +71,7 @@ function Show-SettingsDialog {
     $script:SettingsWin = $sw
 
     $btnClose = $sw.FindName('BtnCloseSettings')
+    $cmbPillStyle = $sw.FindName('CmbPillStyle')
     $cmbTheme = $sw.FindName('CmbTheme')
     $cmbScale = $sw.FindName('CmbScale')
     $cmbIdle  = $sw.FindName('CmbIdle')
@@ -81,16 +83,31 @@ function Show-SettingsDialog {
     $btnSave  = $sw.FindName('BtnSaveSettings')
     $cmbAutoHide  = $sw.FindName('CmbAutoHide')
     $chkOutside   = $sw.FindName('ChkOutsideClick')
-    $chkPillSec   = $sw.FindName('ChkPillSecond')
     $chkNotify    = $sw.FindName('ChkNotify')
     $cmbMetric    = $sw.FindName('CmbMetric')
+    $cmbPillLim   = $sw.FindName('CmbPillLimits')
+    $cmbPetOrder  = $sw.FindName('CmbPetOrder')
+    $chkRest      = $sw.FindName('ChkRest')
+
+    # Taskbar Pill Style (#5 default, plus #1, #3, #4)
+    [void]$cmbPillStyle.Items.Add((New-SettingsChoice 'Mini Mascot Terrarium (#5)' 'terrarium'))
+    [void]$cmbPillStyle.Items.Add((New-SettingsChoice 'Mini Mascots + Dual Bars (#1)' 'mascot-bars'))
+    [void]$cmbPillStyle.Items.Add((New-SettingsChoice 'Concentric Dual Rings (#3)' 'rings'))
+    [void]$cmbPillStyle.Items.Add((New-SettingsChoice 'Frosted Glow Capsules (#4)' 'capsules'))
+    Select-SettingsChoice $cmbPillStyle ([string]$script:Cfg.pillStyle)
 
     # Behaviour
     [void]$cmbAutoHide.Items.Add((New-SettingsChoice 'Hide with taskbar' 'follow'))
     [void]$cmbAutoHide.Items.Add((New-SettingsChoice 'Always visible' 'float'))
     Select-SettingsChoice $cmbAutoHide $(if ($script:Cfg.pillOnAutoHide -eq 'float') { 'float' } else { 'follow' })
+    [void]$cmbPillLim.Items.Add((New-SettingsChoice '5-hour usage only' 'false'))
+    [void]$cmbPillLim.Items.Add((New-SettingsChoice '5-hour + weekly' 'true'))
+    Select-SettingsChoice $cmbPillLim $(if ($script:Cfg.pillShowWeekly) { 'true' } else { 'false' })
+    [void]$cmbPetOrder.Items.Add((New-SettingsChoice 'Animations in order' 'cycle'))
+    [void]$cmbPetOrder.Items.Add((New-SettingsChoice 'A random animation' 'random'))
+    Select-SettingsChoice $cmbPetOrder $(if ($script:Cfg.petOrder -eq 'random') { 'random' } else { 'cycle' })
+    $chkRest.IsChecked    = [bool]$script:Cfg.mascotsRestWhenIdle
     $chkOutside.IsChecked = [bool]$script:Cfg.hideFlyoutOnOutsideClick
-    $chkPillSec.IsChecked = [bool]$script:Cfg.pillShowSecondLimit
     $chkNotify.IsChecked  = [bool]$script:Cfg.notifyOnLimits
     $chkNotify.Content    = "Notify me at $([int]$script:Cfg.warnPercent)% and $([int]$script:Cfg.critPercent)% of a real limit"
 
@@ -130,10 +147,11 @@ function Show-SettingsDialog {
 
     $script:Set = @{
         sw = $sw; draftApps = $draftApps; prevApp = $null
-        cmbTheme = $cmbTheme; cmbScale = $cmbScale; cmbIdle = $cmbIdle
+        cmbPillStyle = $cmbPillStyle; cmbTheme = $cmbTheme; cmbScale = $cmbScale; cmbIdle = $cmbIdle
         cmbApp = $cmbApp; cmbSkin = $cmbSkin; cmbScene = $cmbScene; chkEn = $chkEn
-        cmbAutoHide = $cmbAutoHide; chkOutside = $chkOutside; chkPillSec = $chkPillSec
+        cmbAutoHide = $cmbAutoHide; chkOutside = $chkOutside
         chkNotify = $chkNotify; cmbMetric = $cmbMetric
+        cmbPillLim = $cmbPillLim; cmbPetOrder = $cmbPetOrder; chkRest = $chkRest
     }
 
     $cmbApp.add_SelectionChanged({
@@ -154,13 +172,16 @@ function Show-SettingsDialog {
         $st = $script:Set
         if (-not $st) { return }
         Save-SettingsAppDraft
+        if ($st.cmbPillStyle.SelectedItem) { $script:Cfg.pillStyle = [string]$st.cmbPillStyle.SelectedItem.Tag }
         $script:Cfg.theme        = [string]$st.cmbTheme.SelectedItem
         $script:Cfg.scale        = [double]$st.cmbScale.SelectedItem
         $script:Cfg.idleBehavior = [string]$st.cmbIdle.SelectedItem
         $script:Cfg.pillOnAutoHide           = [string]$st.cmbAutoHide.SelectedItem.Tag
         $script:Cfg.hideFlyoutOnOutsideClick = [bool]$st.chkOutside.IsChecked
-        $script:Cfg.pillShowSecondLimit      = [bool]$st.chkPillSec.IsChecked
         $script:Cfg.notifyOnLimits           = [bool]$st.chkNotify.IsChecked
+        $script:Cfg.pillShowWeekly           = ([string]$st.cmbPillLim.SelectedItem.Tag -eq 'true')
+        $script:Cfg.petOrder                 = [string]$st.cmbPetOrder.SelectedItem.Tag
+        $script:Cfg.mascotsRestWhenIdle      = [bool]$st.chkRest.IsChecked
         foreach ($aid in $st.draftApps.Keys) {
             if (-not $script:Cfg.apps.Contains($aid)) { $script:Cfg.apps[$aid] = [ordered]@{} }
             $script:Cfg.apps[$aid].enabled = $st.draftApps[$aid].enabled

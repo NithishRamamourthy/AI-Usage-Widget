@@ -16,6 +16,10 @@
                    HorizontalAlignment="Right" Cursor="Hand"/>
       </Grid>
 
+      <TextBlock Text="TASKBAR PILL STYLE" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold"
+                 Foreground="#FF8B8B94" Margin="0,0,0,3"/>
+      <ComboBox x:Name="CmbPillStyle" Margin="0,0,0,8" FontSize="11"/>
+
       <TextBlock Text="GLOBAL THEME" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold"
                  Foreground="#FF8B8B94" Margin="0,0,0,3"/>
       <ComboBox x:Name="CmbTheme" Margin="0,0,0,8" FontSize="11"/>
@@ -49,12 +53,35 @@
         <TextBlock Text="Pill with auto-hide taskbar" FontSize="11" Foreground="#FFD4D4D8" VerticalAlignment="Center"/>
         <ComboBox x:Name="CmbAutoHide" Grid.Column="1" Width="140" FontSize="11"/>
       </Grid>
+      <Grid Margin="0,0,0,6">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="Pill shows" FontSize="11" Foreground="#FFD4D4D8" VerticalAlignment="Center"/>
+        <ComboBox x:Name="CmbPillLimits" Grid.Column="1" Width="140" FontSize="11"/>
+      </Grid>
       <CheckBox x:Name="ChkOutsideClick" Content="Hide card when I click outside it" Foreground="#FFD4D4D8"
-                FontSize="11" Margin="0,0,0,4"/>
-      <CheckBox x:Name="ChkPillSecond" Content="Show both limits on the pill (e.g. 83·79%)" Foreground="#FFD4D4D8"
                 FontSize="11" Margin="0,0,0,4"/>
       <CheckBox x:Name="ChkNotify" Content="Notify me near my limits" Foreground="#FFD4D4D8"
                 FontSize="11" Margin="0,0,0,8"/>
+
+      <Border Background="#1FFFFFFF" Height="1" Margin="0,2,0,8"/>
+
+      <TextBlock Text="PETS" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold"
+                 Foreground="#FF8B8B94" Margin="0,0,0,3"/>
+      <CheckBox x:Name="ChkRest" Content="Pets move only while their app is busy" Foreground="#FFD4D4D8"
+                FontSize="11" Margin="0,0,0,2"/>
+      <TextBlock Text="Untick to let every pet walk around all the time. Petting always works."
+                 FontSize="9.5" Foreground="#FF8B8B94" Margin="20,0,0,6" TextWrapping="Wrap"/>
+      <Grid Margin="0,0,0,8">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="Petting plays" FontSize="11" Foreground="#FFD4D4D8" VerticalAlignment="Center"/>
+        <ComboBox x:Name="CmbPetOrder" Grid.Column="1" Width="140" FontSize="11"/>
+      </Grid>
 
       <Border Background="#1FFFFFFF" Height="1" Margin="0,2,0,8"/>
 

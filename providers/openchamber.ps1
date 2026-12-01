@@ -8,6 +8,7 @@ $script:OCState = @{
     nodeExe   = $null
     probeProc = $null
     probeFile = [System.IO.Path]::Combine($env:TEMP, "aiw-openchamber-$PID.json")
+    errFile   = [System.IO.Path]::Combine($env:TEMP, "aiw-openchamber-$PID.err")
     scriptPath = [System.IO.Path]::Combine($env:TEMP, "aiw-oc-query.js")
     probeAt   = [datetime]::MinValue
     data      = $null
@@ -92,7 +93,7 @@ function Step-OpenChamberProbe([bool]$shouldRun) {
         try {
             $st.probeProc = Start-Process -FilePath $st.nodeExe `
                 -ArgumentList '--no-warnings', "`"$($st.scriptPath)`"" `
-                -RedirectStandardOutput $st.probeFile -WindowStyle Hidden -PassThru
+                -RedirectStandardOutput $st.probeFile -RedirectStandardError $st.errFile -WindowStyle Hidden -PassThru
         } catch { $st.probeProc = $null }
     }
 }
@@ -118,12 +119,10 @@ Register-UsageProvider @{
             }
         }
         $ocProcs = @(Get-Process -Name 'OpenChamber','opencode' -ErrorAction SilentlyContinue)
-        $dbRecent = $false
-        if (Test-Path $dbFile) {
-            if (($now - (Get-Item $dbFile).LastWriteTime).TotalMinutes -le $cooldown) { $dbRecent = $true }
-        }
 
-        $isActive = ($liveInstances -gt 0) -or ($ocProcs.Count -gt 0) -or $dbRecent
+        # Active only while OpenChamber/opencode is actually running. (A recent database write
+        # used to count too, which kept the app on the pill for 10 minutes after you exited it.)
+        $isActive = ($liveInstances -gt 0) -or ($ocProcs.Count -gt 0)
         Step-OpenChamberProbe ($isActive -or ($null -eq $script:OCState.data))
 
         $d = $script:OCState.data
@@ -147,11 +146,12 @@ Register-UsageProvider @{
             $dispUnit = ('/${0:0}' -f $budget)
             $resetTxt = "$pct% of `$$budget daily budget · $(Format-CompactTokens $tokToday) tok"
         } else {
-            # Free / subscription / local model mode (cost == $0.00): show token gauge!
+            # Free / subscription / local models (cost == $0.00): there is no OpenChamber limit to
+            # report, so show the real token count; the bar is against your own dailyTokenTarget
             $pct = $tokPct
-            $dispNum  = "~$pct"
-            $dispUnit = '%'
-            $resetTxt = "$(Format-CompactTokens $tokToday) tokens today (`$0.00 local/sub)"
+            $dispNum  = Format-CompactTokens $tokToday
+            $dispUnit = ' tok'
+            $resetTxt = "$(Format-CompactTokens $tokToday) tokens today · $pct% of your $(Format-CompactTokens $tokTarget) daily target"
         }
 
         $badge = $(if ($recMods.Count -gt 1) { "FUSION · $($recMods.Count)X" } else { Format-ModelShortName $latestMod })

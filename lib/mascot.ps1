@@ -489,8 +489,20 @@ function Invoke-MascotClick {
         return
     }
     if ($m.act) { return }
-    Start-MascotAct $ClawdClickActs[$script:Rnd.Next($ClawdClickActs.Count)]
+    if ($script:Cfg.petOrder -eq 'random') {
+        # Random, but never the same animation twice in a row
+        do { $pick = $ClawdClickActs[$script:Rnd.Next($ClawdClickActs.Count)] }
+        while ($ClawdClickActs.Count -gt 1 -and $pick -eq $script:LastPetAct)
+    } else {
+        # Every pet animation once, in order (jump, look, ... boop ...), then start over
+        $pick = $ClawdClickActs[$script:PetIndex % $ClawdClickActs.Count]
+        $script:PetIndex++
+    }
+    $script:LastPetAct = $pick
+    Start-MascotAct $pick
 }
+$script:LastPetAct = $null
+$script:PetIndex = 0
 
 function Step-MascotActFrame($f) {
     $m = $script:Mz
@@ -599,6 +611,10 @@ function Step-Mascot([string]$appId, $snap) {
     if ($m.cur -eq 'work' -and $mood -ne 'work') { $m.target = $null }
     $m.cur = $mood
     $bubble = ''; $zzz = $false; $canBlink = $true; $dust = $false
+    # Each pet moves only while its own app is busy (or waiting for you); another app being
+    # busy doesn't wake it. Forcing the 'work' mood from the right-click menu counts as busy.
+    $appBusy = ($snap -and ($snap.busy -gt 0 -or $snap.waiting -gt 0)) -or $m.forceMood -eq 'work'
+    $still = $script:Cfg.mascotsRestWhenIdle -and -not $appBusy
 
     if ($m.act) {
         $bubble = Step-MascotActFrame $f
@@ -612,7 +628,7 @@ function Step-Mascot([string]$appId, $snap) {
             'dead' {
                 $f.flip = $true; $f.eyes = 'x'; $f.look = 0
                 $p = $m.tick % 50
-                if ($p -lt 6) { $f.feet = $(if ($p % 2) { 'left' } else { 'right' }) }
+                if ($p -lt 6 -and -not $still) { $f.feet = $(if ($p % 2) { 'left' } else { 'right' }) }
             }
             'wait' {
                 $bubble = '?'; $f.eyes = 'wide'
@@ -628,6 +644,8 @@ function Step-Mascot([string]$appId, $snap) {
                 $speed = $(if ($working) { 1.6 * $tier.speed } else { 0.6 * $tier.speed })
                 if ($working) {
                     if ($null -eq $m.target) { $m.target = $(if ($m.dir -gt 0) { $span } else { 0.0 }) }
+                } elseif ($still) {
+                    $m.target = $null          # nothing running anywhere: stand still, no wandering
                 } else {
                     if ($null -eq $m.target) {
                         if ($script:Rnd.Next(65) -eq 0)     { $m.target = $script:Rnd.NextDouble() * $span }
@@ -647,7 +665,7 @@ function Step-Mascot([string]$appId, $snap) {
                         $m.look = $m.dir
                         $walking = $true
                     }
-                } elseif ($win.IsMouseOver) {
+                } elseif ($win.IsMouseOver -and -not $still) {
                     $mx = [System.Windows.Input.Mouse]::GetPosition($UI.MascotArea).X
                     $cx = $m.x + $MascotW / 2
                     $m.look = $(if ($mx -gt $cx + 10) { 1 } elseif ($mx -lt $cx - 10) { -1 } else { 0 })
@@ -668,7 +686,7 @@ function Step-Mascot([string]$appId, $snap) {
 
     # Antigravity zero-G levitation
     if ($appId -eq 'antigravity' -and -not $f.flip -and $mood -ne 'dead') {
-        $f.lift += 2.2 + 1.8 * [math]::Sin($m.tick / 5.5)
+        $f.lift += 2.2 + $(if ($still -and -not $m.act) { 0.0 } else { 1.8 * [math]::Sin($m.tick / 5.5) })
     }
 
     if ($m.loveT -ge 0 -and -not $m.act -and $f.eyes -eq 'open') { $f.eyes = 'happy' }

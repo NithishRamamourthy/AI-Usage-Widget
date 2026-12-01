@@ -41,11 +41,12 @@ Assert-Ui 'settings: save writes behaviour options' {
     Show-SettingsDialog
     $script:Set.chkNotify.IsChecked = $false
     Select-SettingsChoice $script:Set.cmbAutoHide 'float'
+    Select-SettingsChoice $script:Set.cmbPillStyle 'rings'
     $script:Set.cmbApp.SelectedItem = 'claude'
     Select-SettingsChoice $script:Set.cmbMetric 'week'
     Send-ButtonClick ($script:SettingsWin.FindName('BtnSaveSettings'))
-} { -not $script:SettingsWin.IsVisible -and -not $script:Cfg.notifyOnLimits -and $script:Cfg.pillOnAutoHide -eq 'float' -and (Get-AppCfg 'claude').mainMetric -eq 'week' }
-$script:Cfg.notifyOnLimits = $true; $script:Cfg.pillOnAutoHide = 'follow'; (Get-AppCfg 'claude').mainMetric = 'session'
+} { -not $script:SettingsWin.IsVisible -and -not $script:Cfg.notifyOnLimits -and $script:Cfg.pillOnAutoHide -eq 'float' -and $script:Cfg.pillStyle -eq 'rings' -and (Get-AppCfg 'claude').mainMetric -eq 'week' }
+$script:Cfg.notifyOnLimits = $true; $script:Cfg.pillOnAutoHide = 'follow'; $script:Cfg.pillStyle = 'terrarium'; (Get-AppCfg 'claude').mainMetric = 'session'
 
 # ---- Pill, card tabs, idle peek
 $script:Snapshots['claude'].active = $true; $script:Snapshots['codex'].active = $true
@@ -57,17 +58,134 @@ Assert-Ui 'card tab click switches app' { Send-MouseClick $tabs[0] } { $script:F
 $idle = @($UI.IdlePeekList.Children | Where-Object { $_.Tag })
 if ($idle) { Assert-Ui 'idle peek click pins app' { Send-MouseClick $idle[0] } { $script:PinnedIdleApp -eq $idle[0].Tag -and $script:FocusedApp -eq $idle[0].Tag } }
 
-# ---- Pill shows the second limit when known
-Assert-Ui 'pill shows both limits' {
-    $script:Cfg.pillShowSecondLimit = $true
-    $script:Snapshots['claude'].pct2 = 79
-    $script:Snapshots['claude'].isEstimate = $false
-    Build-TaskbarPill (Get-ActiveSnapshots)
-} {
-    $row = @($PillUI.PillItems.Children | Where-Object { $_.Tag -eq 'claude' })[0].Child
-    $txt = @($row.Children)[-1].Text
-    $txt -like '*·79%'
+# ---- All 4 Pill Styles + Second Limit + Strict Terrarium Lane Bounds
+function Get-ElementTexts($rootEl) {
+    $list = @()
+    if (-not $rootEl) { return $list }
+    if ($rootEl -is [System.Windows.Controls.TextBlock]) { $list += $rootEl.Text }
+    $count = [System.Windows.Media.VisualTreeHelper]::GetChildrenCount($rootEl)
+    for ($i = 0; $i -lt $count; $i++) {
+        $list += Get-ElementTexts ([System.Windows.Media.VisualTreeHelper]::GetChild($rootEl, $i))
+    }
+    return $list
 }
+
+# The pill shows only the 5-hour usage, never the weekly one (even when the card's headline is weekly)
+$script:Snapshots['claude'].pct   = 79    # e.g. headline set to "week"
+$script:Snapshots['claude'].pct5h = 42
+$script:Snapshots['claude'].pct2  = 42
+$script:Snapshots['claude'].pctWeek = 79
+$script:Snapshots['claude'].isEstimate = $false
+$script:Cfg.pillShowWeekly = $false
+
+foreach ($ps in @('terrarium', 'mascot-bars', 'rings', 'capsules')) {
+    $styleUnderTest = $ps
+    Assert-Ui "pill style '$styleUnderTest' renders 5h usage only" {
+        $script:Cfg.pillStyle = $styleUnderTest
+        Build-TaskbarPill (Get-ActiveSnapshots)
+        $pillWin.UpdateLayout()
+        Step-TaskbarPill
+    } {
+        $clChip = @($PillUI.PillItems.Children | Where-Object { $_.Tag -eq 'claude' })[0]
+        $allTxt = (Get-ElementTexts $clChip) -join ' '
+        $clChip -and ($allTxt -match '42%') -and ($allTxt -notmatch '79')
+    }
+}
+
+foreach ($ps in @('terrarium', 'rings')) {
+    $styleUnderTest = $ps
+    Assert-Ui "pill style '$styleUnderTest' adds weekly when switched on" {
+        $script:Cfg.pillShowWeekly = $true
+        $script:Cfg.pillStyle = $styleUnderTest
+        Build-TaskbarPill (Get-ActiveSnapshots)
+    } {
+        $clChip = @($PillUI.PillItems.Children | Where-Object { $_.Tag -eq 'claude' })[0]
+        $allTxt = (Get-ElementTexts $clChip) -join ' '
+        ($allTxt -match '42%') -and ($allTxt -match '79%')
+    }
+}
+$script:Cfg.pillShowWeekly = $false
+
+Assert-Ui 'settings: save writes pill / petting / rest options' {
+    Show-SettingsDialog
+    Select-SettingsChoice $script:Set.cmbPillLim 'true'
+    Select-SettingsChoice $script:Set.cmbPetOrder 'random'
+    $script:Set.chkRest.IsChecked = $false
+    Send-ButtonClick ($script:SettingsWin.FindName('BtnSaveSettings'))
+} { $script:Cfg.pillShowWeekly -and $script:Cfg.petOrder -eq 'random' -and -not $script:Cfg.mascotsRestWhenIdle }
+Assert-Ui 'settings: reopening shows the saved choices' { Show-SettingsDialog } {
+    [string]$script:Set.cmbPillLim.SelectedItem.Tag -eq 'true' -and [string]$script:Set.cmbPetOrder.SelectedItem.Tag -eq 'random' -and -not $script:Set.chkRest.IsChecked
+}
+$script:Set.sw.Close()
+$script:Cfg.pillShowWeekly = $false; $script:Cfg.petOrder = 'cycle'; $script:Cfg.mascotsRestWhenIdle = $true
+
+Assert-Ui 'terrarium: pets stay strictly inside their own lane' {
+    $script:Cfg.pillStyle = 'terrarium'
+    Build-TaskbarPill (Get-ActiveSnapshots)
+    for ($step = 0; $step -lt 120; $step++) { Step-TaskbarPill }
+} {
+    $ok = $true
+    foreach ($el in $script:PillAnim.liveEls) {
+        $left = [System.Windows.Controls.Canvas]::GetLeft($el.mini.canvas)
+        if ($left -lt $el.roamMin -or $left -gt $el.roamMax) { $ok = $false }
+    }
+    $ok
+}
+
+# ---- Mascots rest when no app is working on anything, and move again when one is
+function Set-AllBusy([int]$busy) { foreach ($sn in @($script:Snapshots.Values)) { if ($sn) { $sn.busy = $busy; $sn.waiting = 0 } } }
+Set-AllBusy 0
+Assert-Ui 'pill: mascots stand still when nothing is running' {
+    $script:Cfg.pillStyle = 'terrarium'; Build-TaskbarPill (Get-ActiveSnapshots)
+    $script:PillBefore = @($script:PillAnim.liveEls | ForEach-Object { [System.Windows.Controls.Canvas]::GetLeft($_.mini.canvas) })
+    for ($step = 0; $step -lt 60; $step++) { Step-TaskbarPill }
+} {
+    $after = @($script:PillAnim.liveEls | ForEach-Object { [System.Windows.Controls.Canvas]::GetLeft($_.mini.canvas) })
+    ($after -join ',') -eq ($script:PillBefore -join ',')
+}
+Assert-Ui 'card: mascot stands still when nothing is running' {
+    # awake (idle) mood, with a walk already planned: it must not take a step
+    $script:Mz.act = $null; $script:Mz.forceMood = 'idle'; $script:Mz.buried = $false; $script:Mz.target = 40.0; $script:CardX = $script:Mz.x
+    for ($step = 0; $step -lt 60; $step++) { Step-Mascot 'codex' $script:Snapshots['codex'] }
+    $script:Mz.forceMood = $null
+} { $script:Mz.x -eq $script:CardX -and $null -eq $script:Mz.target -and -not $script:Mz.act }
+Assert-Ui 'pill: with resting switched off, mascots keep walking while idle' {
+    $script:Cfg.mascotsRestWhenIdle = $false
+    $script:PillBefore = @($script:PillAnim.liveEls | ForEach-Object { [System.Windows.Controls.Canvas]::GetLeft($_.mini.canvas) })
+    for ($step = 0; $step -lt 20; $step++) { Step-TaskbarPill }
+    $script:Cfg.mascotsRestWhenIdle = $true
+} {
+    $after = @($script:PillAnim.liveEls | ForEach-Object { [System.Windows.Controls.Canvas]::GetLeft($_.mini.canvas) })
+    ($after -join ',') -ne ($script:PillBefore -join ',')
+}
+# Only the busy app's pet moves: Claude busy must not wake Antigravity's pet
+Set-AllBusy 0
+$script:Snapshots['claude'].busy = 1
+Assert-Ui 'pill: only the busy app''s pet walks (Claude busy, Antigravity idle)' {
+    $script:PillBefore = @{}
+    foreach ($el in $script:PillAnim.liveEls) { $script:PillBefore[$el.id] = [System.Windows.Controls.Canvas]::GetLeft($el.mini.canvas) }
+    for ($step = 0; $step -lt 20; $step++) { Step-TaskbarPill }
+} {
+    $moved = @{}
+    foreach ($el in $script:PillAnim.liveEls) { $moved[$el.id] = [System.Windows.Controls.Canvas]::GetLeft($el.mini.canvas) -ne $script:PillBefore[$el.id] }
+    $moved['claude'] -and -not $moved['antigravity']
+}
+Assert-Ui 'card: Antigravity pet stays still while only Claude is busy' {
+    $script:Mz.act = $null; $script:Mz.forceMood = $null; $script:Mz.buried = $false
+    $script:Snapshots['antigravity'].active = $true
+    $script:Mz.target = 40.0; $script:CardX = $script:Mz.x
+    for ($step = 0; $step -lt 60; $step++) { Step-Mascot 'antigravity' $script:Snapshots['antigravity'] }
+} { $script:Mz.x -eq $script:CardX -and $null -eq $script:Mz.target }
+
+Set-AllBusy 1
+Assert-Ui 'pill: mascots walk again while an app is busy' {
+    $script:PillBefore = @($script:PillAnim.liveEls | ForEach-Object { [System.Windows.Controls.Canvas]::GetLeft($_.mini.canvas) })
+    for ($step = 0; $step -lt 20; $step++) { Step-TaskbarPill }
+} {
+    $after = @($script:PillAnim.liveEls | ForEach-Object { [System.Windows.Controls.Canvas]::GetLeft($_.mini.canvas) })
+    ($after -join ',') -ne ($script:PillBefore -join ',')
+}
+Set-AllBusy 0
 
 # ---- Card dragging must not swallow clicks on clickable things
 $script:FocusedApp = 'claude'; $script:PinnedIdleApp = $null; Sync-WidgetUI
@@ -79,6 +197,27 @@ Assert-Ui 'pet: heart + animation' {
     $script:Mz.act = $null; $script:Mz.loveT = -1; $script:Mz.forceMood = 'idle'; $script:Mz.buried = $false
     Send-MouseClick $mascotPixel
 } { $script:Mz.loveT -eq 0 -and $script:Mz.act }
+Assert-Ui 'pet: cycles through every animation, no repeats' {
+    $script:PetIndex = 0; $script:PetSeen = @()
+    for ($k = 0; $k -lt $ClawdClickActs.Count; $k++) {
+        $script:Mz.act = $null; $script:Mz.forceMood = 'idle'; $script:Mz.buried = $false
+        Send-MouseClick $mascotPixel
+        $script:PetSeen += $script:Mz.act
+    }
+} { (($script:PetSeen -join ',') -eq ($ClawdClickActs -join ',')) }
+Assert-Ui 'pet: random order never repeats back-to-back' {
+    $script:Cfg.petOrder = 'random'; $script:PetSeen = @()
+    for ($k = 0; $k -lt 40; $k++) {
+        $script:Mz.act = $null; $script:Mz.forceMood = 'idle'; $script:Mz.buried = $false
+        Send-MouseClick $mascotPixel
+        $script:PetSeen += $script:Mz.act
+    }
+    $script:Cfg.petOrder = 'cycle'
+} {
+    $ok = $script:PetSeen.Count -eq 40
+    for ($k = 1; $k -lt $script:PetSeen.Count; $k++) { if ($script:PetSeen[$k] -eq $script:PetSeen[$k - 1]) { $ok = $false } }
+    $ok -and @($script:PetSeen | Sort-Object -Unique).Count -gt 3
+}
 $script:Mz.forceMood = $null
 
 # ---- Mascot right-click menu (captured instead of opened)

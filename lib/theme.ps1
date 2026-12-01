@@ -7,19 +7,28 @@ function ConvertTo-WpfColor([string]$hex) {
 
 # A bad or missing colour must not abort a whole UI refresh: fall back to neutral grey
 # and log the value once, with the function that passed it, so it can be traced.
+# Frozen brushes are cached by hex string to avoid per-tick GC allocations.
 $script:BadColorsLogged = @{}
+$script:BrushCache      = @{}
 function New-WpfBrush([string]$hex) {
+    if ($null -ne $hex -and $script:BrushCache.ContainsKey($hex)) {
+        return $script:BrushCache[$hex]
+    }
+    $valid = $true
     try { $c = ConvertTo-WpfColor $hex }
     catch {
+        $valid = $false
         $c = [System.Windows.Media.Color]::FromArgb(255, 113, 113, 122)   # #FF71717A
-        if (-not $script:BadColorsLogged.ContainsKey($hex)) {
-            $script:BadColorsLogged[$hex] = $true
+        $badKey = $(if ($null -eq $hex) { '<null>' } else { $hex })
+        if (-not $script:BadColorsLogged.ContainsKey($badKey)) {
+            $script:BadColorsLogged[$badKey] = $true
             $caller = @(Get-PSCallStack)[1]
             Write-WidgetLog 'theme' "invalid colour '$hex' from $($caller.FunctionName) ($($caller.Location)); using grey"
         }
     }
     $b = New-Object System.Windows.Media.SolidColorBrush $c
     $b.Freeze()
+    if ($valid -and $hex) { $script:BrushCache[$hex] = $b }
     return $b
 }
 
@@ -81,11 +90,9 @@ function Apply-ActiveSurface([string]$appId) {
         $t = $allThemes[$themeId]
         $UI.RootBorder.Background  = New-WpfBrush $t.bg
         $UI.RootBorder.BorderBrush = New-WpfBrush $t.border
-        $PillUI.PillRoot.Background = New-WpfBrush $t.pill
     } else {
         $UI.RootBorder.Background  = New-WpfBrush $autoSurf.bg
         $UI.RootBorder.BorderBrush = New-WpfBrush $autoSurf.border
-        $PillUI.PillRoot.Background = New-WpfBrush '#F21A1A1E'
     }
 
     # Cyberpunk subtle scanline overlay when cyberpunk theme is active

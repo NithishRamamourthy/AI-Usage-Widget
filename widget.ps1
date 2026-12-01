@@ -15,7 +15,7 @@ Add-Type -Namespace Win32 -Name IconUtil -MemberDefinition @'
     public static extern bool DestroyIcon(System.IntPtr hIcon);
 '@
 
-$WidgetVersion     = '1.0.0'
+$WidgetVersion     = '1.1.0'
 $script:Root       = Split-Path -Parent $MyInvocation.MyCommand.Path
 # AIW_CONFIG_FILE lets the smoke test run on a copy, so it never rewrites your settings
 $script:ConfigPath = $(if ($env:AIW_CONFIG_FILE) { $env:AIW_CONFIG_FILE } else { [System.IO.Path]::Combine($script:Root, 'config.json') })
@@ -58,7 +58,7 @@ foreach ($sub in @('claude', 'codex', 'antigravity', 'openchamber', 'shared')) {
 }
 
 # Load modules in dependency order
-foreach ($mod in @('config', 'theme', 'skins', 'window', 'hearts', 'scenes', 'mascot', 'providers', 'settings', 'tray')) {
+foreach ($mod in @('config', 'theme', 'skins', 'window', 'hearts', 'scenes', 'mascot', 'pill', 'providers', 'settings', 'tray')) {
     . ([System.IO.Path]::Combine($script:Root, 'lib', "$mod.ps1"))
 }
 Clear-StaleTempFiles
@@ -90,123 +90,6 @@ function Set-DetailsExpanded([bool]$expand) {
     $UI.BtnToggle.Text = $(if ($expand) { [string][char]0x25B4 } else { [string][char]0x25BE })
 }
 Set-DetailsExpanded ([bool]$script:Cfg.expanded)
-
-function Build-TaskbarPill($activeList) {
-    $PillUI.PillItems.Children.Clear()
-
-    if ($activeList.Count -eq 0) {
-        if ($script:Cfg.idleBehavior -eq 'hide') {
-            if ($pillWin.IsVisible) { $pillWin.Hide() }
-            return
-        }
-        if (-not $pillWin.IsVisible -and $script:Cfg.showPill) { $pillWin.Show() }
-
-        $chip = New-Object System.Windows.Controls.Border
-        $chip.Background = [System.Windows.Media.Brushes]::Transparent
-        $chip.Padding    = '3,1,3,1'
-        $chip.Cursor     = [System.Windows.Input.Cursors]::Hand
-        $row = New-Object System.Windows.Controls.StackPanel
-        $row.Orientation = 'Horizontal'
-
-        $dot = New-Object System.Windows.Shapes.Ellipse
-        $dot.Width = 6; $dot.Height = 6; $dot.Fill = New-WpfBrush '#FF71717A'
-        $dot.VerticalAlignment = 'Center'; $dot.Margin = '0,0,5,0'
-
-        $lbl = New-Object System.Windows.Controls.TextBlock
-        $lbl.Text = 'AI Idle'; $lbl.FontFamily = 'Consolas'; $lbl.FontSize = 10.5
-        $lbl.Foreground = New-WpfBrush '#FF8B8B94'; $lbl.VerticalAlignment = 'Center'
-
-        [void]$row.Children.Add($dot)
-        [void]$row.Children.Add($lbl)
-        $chip.Child = $row
-        $chip.add_MouseLeftButtonUp({ Toggle-FlyoutWindow })
-        [void]$PillUI.PillItems.Children.Add($chip)
-        Update-PillPosition
-        return
-    }
-
-    if (-not $pillWin.IsVisible -and $script:Cfg.showPill) { $pillWin.Show() }
-
-    for ($i = 0; $i -lt $activeList.Count; $i++) {
-        $s = $activeList[$i]
-        if ($i -gt 0) {
-            $sep = New-Object System.Windows.Controls.Border
-            $sep.Width = 1; $sep.Height = 13; $sep.Background = New-WpfBrush '#24FFFFFF'
-            $sep.Margin = '4,0,4,0'
-            [void]$PillUI.PillItems.Children.Add($sep)
-        }
-
-        $isFocused = ($s.id -eq $script:FocusedApp) -and $script:FlyoutOpen
-        $lvlHex = Get-LevelHex $s.pct
-        $valHex = $(if ($lvlHex) { $lvlHex } else { $s.mainColor })
-
-        $chip = New-Object System.Windows.Controls.Border
-        $chip.CornerRadius = 4
-        $chip.Padding      = '5,2,5,2'
-        $chip.Cursor       = [System.Windows.Input.Cursors]::Hand
-        $chip.Background   = New-WpfBrush $(if ($isFocused) { '#22FFFFFF' } else { '#00000000' })
-        $chip.ToolTip      = "$($s.title) · $($s.modelBadge) · $($s.displayNum)$($s.displayUnit)"
-
-        $row = New-Object System.Windows.Controls.StackPanel
-        $row.Orientation = 'Horizontal'
-        $row.VerticalAlignment = 'Center'
-
-        # Mascot color square badge
-        $sq = New-Object System.Windows.Shapes.Rectangle
-        $sq.Width = 7; $sq.Height = 7; $sq.RadiusX = 1.5; $sq.RadiusY = 1.5
-        $sq.Fill = New-WpfBrush $s.pillColor
-        $sq.VerticalAlignment = 'Center'; $sq.Margin = '0,0,4,0'
-        [void]$row.Children.Add($sq)
-
-        # Short label
-        $code = New-Object System.Windows.Controls.TextBlock
-        $code.Text = $s.short; $code.FontFamily = 'Consolas'; $code.FontSize = 10
-        $code.FontWeight = 'Bold'; $code.Foreground = New-WpfBrush '#FFD4D4D8'
-        $code.VerticalAlignment = 'Center'; $code.Margin = '0,0,4,0'
-        [void]$row.Children.Add($code)
-
-        # Mini progress bar
-        $barBg = New-Object System.Windows.Controls.Border
-        $barBg.Width = 22; $barBg.Height = 4; $barBg.CornerRadius = 2
-        $barBg.Background = New-WpfBrush '#28FFFFFF'
-        $barBg.VerticalAlignment = 'Center'; $barBg.Margin = '0,0,4,0'
-        $barFg = New-Object System.Windows.Controls.Border
-        $barFg.HorizontalAlignment = 'Left'; $barFg.CornerRadius = 2
-        $barFg.Width = [math]::Max(0.0, [math]::Min(22.0, 22.0 * ($s.pct / 100.0)))
-        $barFg.Background = New-WpfBrush $valHex
-        $barBg.Child = $barFg
-        [void]$row.Children.Add($barBg)
-
-        # Value readout
-        $val = New-Object System.Windows.Controls.TextBlock
-        $second = $(if ($script:Cfg.pillShowSecondLimit -and $null -ne $s.pct2) { "·$($s.pct2)" } else { '' })
-        $val.Text = "$($s.displayNum)$second$(if ($s.displayUnit -eq '%') { '%' } else { '' })"
-        if ($second) { $chip.ToolTip = "$($chip.ToolTip) · other limit $($s.pct2)%" }
-        $val.FontFamily = 'Consolas'; $val.FontSize = 10; $val.FontWeight = 'SemiBold'
-        $val.Foreground = New-WpfBrush $valHex
-        $val.VerticalAlignment = 'Center'
-        [void]$row.Children.Add($val)
-
-        $chip.Child = $row
-        # Pass the app id via Tag: GetNewClosure() would hide $script: state from the handler
-        $chip.Tag = $s.id
-        $chip.add_MouseLeftButtonUp({
-            param($sender, $e)
-            $aid = [string]$sender.Tag
-            $script:PinnedIdleApp = $null
-            if ($script:FocusedApp -eq $aid -and $script:FlyoutOpen) {
-                Toggle-FlyoutWindow
-            } else {
-                $script:FocusedApp = $aid
-                if (-not $script:FlyoutOpen) { Toggle-FlyoutWindow }
-                Sync-WidgetUI
-            }
-        })
-
-        [void]$PillUI.PillItems.Children.Add($chip)
-    }
-    Update-PillPosition
-}
 
 function Sync-WidgetUI {
     $activeList = Get-ActiveSnapshots
@@ -421,15 +304,23 @@ $animTimer.add_Tick({
         Keep-PillAboveTaskbar
     }
 
+    Step-TaskbarPill
+
     if (-not $win.IsVisible) { return }
     $curSnap = $script:Snapshots[$script:FocusedApp]
     Step-SkyScene $script:FocusedApp
     Step-Mascot $script:FocusedApp $curSnap
 })
 $animTimer.Start()
-if (-not $env:AIW_SMOKE) { [Aiw.OutsideClick]::Start() }
+if (-not $env:AIW_SMOKE) {
+    [Aiw.OutsideClick]::Start()
+    [Aiw.PillDock]::Enabled   = ($null -eq $script:Cfg.pillLeft)
+    [Aiw.PillDock]::FloatMode = ($script:Cfg.pillOnAutoHide -eq 'float')
+    [Aiw.PillDock]::Start((New-Object System.Windows.Interop.WindowInteropHelper $pillWin).EnsureHandle())
+}
 
 # 2. Telemetry & Hot-Reload Refresh Timer
+$script:RefreshCount = 0
 $refreshTimer = New-Object System.Windows.Threading.DispatcherTimer
 $refreshTimer.Interval = [TimeSpan]::FromSeconds([math]::Max(3, [int]$script:Cfg.refreshSeconds))
 $refreshTimer.add_Tick({
@@ -437,6 +328,9 @@ $refreshTimer.add_Tick({
     Update-AllProviders
     Sync-WidgetUI
     Update-LimitAlerts
+    # Hand unused memory back to Windows: shortly after start, then every ~2 minutes
+    $script:RefreshCount++
+    if ($script:RefreshCount -eq 3 -or $script:RefreshCount % 15 -eq 0) { Optimize-WidgetMemory }
 })
 $refreshTimer.Start()
 
@@ -450,6 +344,9 @@ if ($env:AIW_SMOKE -eq '1') {
         # ...and for the first `claude -p /usage` probe, so the report shows real plan usage
         if ($script:ClaudeState -and $script:ClaudeState.probeProc) {
             [void]$script:ClaudeState.probeProc.WaitForExit(30000)
+        }
+        if ($script:AgState -and $script:AgState.probeProc) {
+            [void]$script:AgState.probeProc.WaitForExit(30000)
         }
         Update-AllProviders
         Sync-WidgetUI
@@ -473,6 +370,17 @@ if ($env:AIW_SMOKE -eq '1') {
             if (-not $pillWin.IsVisible) { $pillWin.Show() }
             if (-not $win.IsVisible)     { $win.Show() }
 
+            # Capture all 4 pill styles + default pill.png
+            $savedPillStyle = $script:Cfg.pillStyle
+            foreach ($ps in @('terrarium', 'mascot-bars', 'rings', 'capsules')) {
+                $script:Cfg.pillStyle = $ps
+                Build-TaskbarPill (Get-ActiveSnapshots)
+                Step-TaskbarPill
+                & $saveWindowPng $pillWin ([System.IO.Path]::Combine($env:AIW_SCREENSHOT_DIR, "pill-$ps.png"))
+            }
+            $script:Cfg.pillStyle = $savedPillStyle
+            Build-TaskbarPill (Get-ActiveSnapshots)
+            Step-TaskbarPill
             & $saveWindowPng $pillWin ([System.IO.Path]::Combine($env:AIW_SCREENSHOT_DIR, 'pill.png'))
             foreach ($aid in @('claude', 'codex', 'antigravity', 'openchamber')) {
                 $script:PinnedIdleApp = $aid

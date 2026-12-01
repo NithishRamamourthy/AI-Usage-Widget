@@ -51,11 +51,62 @@ Check 'secondary is the weekly row' ($s.pct2 -eq 18 -and $s.row1Lbl -eq 'WEEK ·
 Check 'reset time used' ($s.resetLine -like '5h limit resets in*')
 [IO.File]::WriteAllText((Join-Path $sess 'rollout.jsonl'), '{"type":"event_msg","payload":{"info":{"output_tokens":5}}}' + "`n")
 $s = & $script:Providers['codex'].collect
-Check 'no rate limits -> marked estimate' ($s.isEstimate -and $s.displayNum -like '~*' -and $null -eq $s.pct2)
+Check 'no rate limits -> "no data", not a guess' ($s.isEstimate -and $s.displayNum -eq '--' -and $s.pct -eq 0 -and $null -eq $s.pct2)
 
-Write-Host 'Antigravity'
+Write-Host 'Antigravity quotas (agy /usage)'
+$agy = "Gemini Models`tWeekly Limit Remaining`t65%`t2099-12-04T04:02:59Z`n" +
+       "Gemini Models`tFive Hour Limit Remaining`t91%`t2099-12-01T08:50:11Z`n" +
+       "Claude and GPT models`tWeekly Limit Remaining`t50%`t2099-12-07T23:07:03Z`n" +
+       "Claude and GPT models`tFive Hour Limit Remaining`t0%`t2000-01-01T00:00:00Z`n"
+$q = ConvertFrom-AgyUsageText $agy
+Check 'two model groups parsed' ($q.groups.Count -eq 2)
+Check 'remaining -> used' ($q.groups['Gemini Models'].fiveUsed -eq 9 -and $q.groups['Gemini Models'].weekUsed -eq 35)
+Check 'reset time parsed' ($q.groups['Gemini Models'].weekReset.Year -eq 2099)
+Check 'window past its reset counts as fresh' ((Get-AgWindowUsed $q.groups['Claude and GPT models'].fiveUsed $q.groups['Claude and GPT models'].fiveReset) -eq 0)
+Check 'non-quota output rejected' ($null -eq (ConvertFrom-AgyUsageText 'Please sign in to Antigravity'))
+$script:AgState.exe = $null   # no probe in tests
+$script:AgState.quota = $q
 $s = & $script:Providers['antigravity'].collect
-Check 'always an estimate' ($s.isEstimate -and $s.displayNum -like '~*')
+Check 'real quota drives the card (Gemini 5h headline, week second)' (-not $s.isEstimate -and $s.pct -eq 9 -and $s.pct2 -eq 35 -and $s.displayNum -eq '9')
+Check 'other group shown' ($s.row2Lbl -like 'CLAUDE+GPT*')
+$script:AgState.quota = $null
+$s = & $script:Providers['antigravity'].collect
+Check 'no quota yet -> marked estimate' ($s.isEstimate -and $s.displayNum -like '~*')
+
+Write-Host 'leaving the pill on exit'
+$ocDb = Join-Path $env:USERPROFILE '.local\share\opencode'
+[void][IO.Directory]::CreateDirectory($ocDb)
+[IO.File]::WriteAllText((Join-Path $ocDb 'opencode.db'), 'x')   # "just written", like right after you exit
+if (Get-Process -Name 'OpenChamber', 'opencode' -ErrorAction SilentlyContinue) { Write-Host '  skip  OpenChamber is running on this PC' }
+else {
+    $s = & $script:Providers['openchamber'].collect
+    Check 'OpenChamber not active from a recent database write alone' (-not $s.active)
+}
+if (Get-Process -Name 'codex' -ErrorAction SilentlyContinue) { Write-Host '  skip  Codex is running on this PC' }
+else {
+    [IO.File]::WriteAllText((Join-Path $sess 'rollout.jsonl'), '{"x":1}' + "`n")
+    $s = & $script:Providers['codex'].collect
+    Check 'Codex not active from a recent session file alone' (-not $s.active)
+}
+
+Write-Host 'incremental log reading'
+$log = Join-Path $work 'session.jsonl'
+$turn = { param($n) '{"usage":{"input_tokens":' + (100 * $n) + ',"output_tokens":' + (10 * $n) + ',"cache_read_input_tokens":1000}}' }
+function Get-FreshStats($path) { $script:JsonlStatsCache.Remove($path); Get-CachedJsonlStats (Get-Item $path) }
+[IO.File]::WriteAllText($log, ((1..3 | ForEach-Object { & $turn $_ }) -join "`n") + "`n")
+$a = Get-CachedJsonlStats (Get-Item $log)
+Check 'first read' ($a.turns -eq 3 -and $a.tokens -eq (600 + 60 + 3000))
+[IO.File]::AppendAllText($log, (& $turn 4) + "`n" + '{"usage":{"input_tokens":500,"outp')   # last line half-written
+$b = Get-CachedJsonlStats (Get-Item $log)
+Check 'appended line counted, half-written line not yet' ($b.turns -eq 4)
+[IO.File]::AppendAllText($log, 'ut_tokens":50}}' + "`n")
+$c = Get-CachedJsonlStats (Get-Item $log)
+$fresh = Get-FreshStats $log
+Check 'completed line counted; matches a full re-read' ($c.turns -eq 5 -and $c.tokens -eq $fresh.tokens -and $c.effTokens -eq $fresh.effTokens)
+Check 'only new bytes were read' ($c.offset -eq (Get-Item $log).Length)
+[IO.File]::WriteAllText($log, (& $turn 1) + "`n")   # rewritten shorter
+$d = Get-CachedJsonlStats (Get-Item $log)
+Check 'rewritten file is re-read from scratch' ($d.turns -eq 1)
 
 Write-Host 'config saving'
 $c = Load-Config; $c.scale = 1.4; $c.apps.claude.skin = 'tophat'
@@ -64,7 +115,7 @@ $back = Load-Config
 Check 'round trip' ($back.scale -eq 1.4 -and $back.apps.claude.skin -eq 'tophat')
 Save-Config $back
 Check 'replaced in place, no .tmp left' (-not (Test-Path "$($script:ConfigPath).tmp"))
-Check 'new options have defaults' ($back.pillOnAutoHide -eq 'follow' -and $back.notifyOnLimits -and $back.pillShowSecondLimit -and $back.hideFlyoutOnOutsideClick)
+Check 'new options have defaults' ($back.pillStyle -eq 'terrarium' -and $back.pillOnAutoHide -eq 'follow' -and $back.notifyOnLimits -and $back.hideFlyoutOnOutsideClick -and -not $back.pillShowWeekly -and $back.mascotsRestWhenIdle -and $back.petOrder -eq 'cycle')
 [IO.File]::WriteAllText($script:ConfigPath, '{ "scale": 1.4, "apps": { BROKEN')
 $d = Load-Config
 Check 'corrupt config -> defaults' ($d.scale -eq 1.15)

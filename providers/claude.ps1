@@ -16,6 +16,7 @@ $script:ClaudeState = @{
     usage     = $null      # last successful parse
     lastError = ''
     lastRise  = $null      # when the session % last went up (usage from any client)
+    lastCodeSeen = $null   # when a Claude Code process was last seen running
 }
 try { $script:ClaudeState.exe = (Get-Command claude -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source } catch {}
 
@@ -175,9 +176,16 @@ Register-UsageProvider @{
             }
         }
 
-        # Chat in the Claude app or on the web leaves no local logs, but it does move /usage
-        $usageRising = $st.lastRise -and (($now - $st.lastRise).TotalMinutes -le $cooldown)
-        $isActive  = ($liveSess.Count -gt 0) -or ($claudeProcs.Count -gt 0) -or $recentWrite -or $usageRising
+        # Chat in the Claude app or on the web leaves no local process, but it does move /usage.
+        # Only count a rise Claude Code can't explain: one seen more than a probe interval after
+        # Claude Code last ran (its final messages still show up in the next probe after you exit).
+        if ($liveSess.Count -gt 0 -or $claudeProcs.Count -gt 0) { $st.lastCodeSeen = $now }
+        $probeGap = [math]::Max(30, [int]$script:Cfg.claudeUsageIntervalSeconds) + 30
+        $usageRising = $st.lastRise -and (($now - $st.lastRise).TotalMinutes -le $cooldown) -and
+                       (-not $st.lastCodeSeen -or ($st.lastRise - $st.lastCodeSeen).TotalSeconds -gt $probeGap)
+        # Running Claude Code, or usage still rising (Claude app / web chat leaves no process here).
+        # Recent log writes no longer count, so Claude leaves the pill as soon as you exit.
+        $isActive  = ($liveSess.Count -gt 0) -or ($claudeProcs.Count -gt 0) -or $usageRising
         $busyCount = @($liveSess | Where-Object { $_.busy }).Count
         $waitCount = @($liveSess | Where-Object { $_.waiting }).Count
         $appCfg = Get-AppCfg 'claude'
@@ -250,6 +258,8 @@ Register-UsageProvider @{
             modelBadge  = $badge
             isEstimate  = ($null -eq $u)
             pct         = $pct
+            pct5h       = $(if ($u -and $null -ne $u.session) { $u.session } else { $null })   # the pill always shows this
+            pctWeek     = $(if ($u) { $u.week } else { $null })                                  # added on the pill if pillShowWeekly
             # The other plan limit (week when the headline is session, and vice versa), for the pill
             pct2        = $(if (-not $u) { $null } elseif ($appCfg.mainMetric -eq 'week' -and $null -ne $u.week) { $u.session } else { $u.week })
             resetAt     = $(if (-not $u) { $null } elseif ($appCfg.mainMetric -eq 'week' -and $null -ne $u.week) { $u.weekReset } else { $u.sessionReset })

@@ -15,20 +15,34 @@ A lightweight, zero-dependency **Windows 11 PowerShell + WPF** taskbar pill and 
   - **Antigravity**: **Astro** zero-G astronaut + anti-gravity levitation & ringed-planet nebula sky
   - **OpenChamber**: **Forge** brass reactor golem + dynamic orbiting model sparks & rising embers
 
+## Install / share
+Build one file you can send to anyone on Windows 10/11:
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\build-installer.ps1
+```
+That produces `dist\AIUsageWidget-Setup.exe`. Running it installs for the current user only (no admin) into `%LOCALAPPDATA%\Programs\AI Usage Widget`, adds a Start menu entry, starts the widget with Windows, and lists it in **Settings > Apps**, where it can be uninstalled. Re-running a newer setup updates in place and keeps the user's settings. The exe is not code-signed, so Windows SmartScreen will show "Windows protected your PC" on first run: **More info > Run anyway**.
+
 ## Quick Start
 - **Double-click [`start-widget.vbs`](./start-widget.vbs)** to launch silently with no console window.
 - Or from PowerShell:
   ```powershell
-  powershell -ExecutionPolicy Bypass -File d:\Claude\Widget\widget.ps1
+  powershell -ExecutionPolicy Bypass -File .\widget.ps1
   ```
 - **Autostart with Windows**: Press `Win + R` → `shell:startup` → drop a shortcut to `start-widget.vbs`.
 
 ## Controls
+- **4 Switchable Taskbar Pill Styles (`"pillStyle"` in `config.json` or `⚙ Settings`)**:
+  1. `terrarium` *(default — #5)*: Bounded per-app mini terrariums where each active mascot walks & blinks strictly inside its own lane (never crossing into another app's side) + split 5h/weekly bar.
+  2. `mascot-bars` *(#1)*: Frosted stadium capsule with live mini pixel mascots + stacked dual progress bars.
+  3. `rings` *(#3)*: Concentric dual-ring orbital gauges (outer = 5h session, inner = weekly).
+  4. `capsules` *(#4)*: Separate per-app frosted glow capsules with no outer container box.
 - **Left-click any chip on the Taskbar Pill**: Opens/switches to that active app's card (click again to collapse).
 - **Shift + Right-drag the Taskbar Pill**: Move the pill anywhere along your screen/taskbar.
 - **Auto-hide taskbar**: by default the pill hides and reappears with the taskbar (`"pillOnAutoHide": "follow"`). Set it to `"float"` in `config.json` to keep it visible beside the tray even while the taskbar is hidden.
 - **Click anywhere outside the widget**: hides the card (reopen it from the pill or tray icon). Turn off with `"hideFlyoutOnOutsideClick": false`.
-- **Both limits on the pill**: when an app reports two real limits the pill shows both, e.g. `CL 83·79%` = 83% of the 5h session, 79% of the week (`"pillShowSecondLimit"`).
+- **The pill shows 5-hour usage only** by default; weekly limits are on the card. Settings > *Pill shows* > "5-hour + weekly" adds the weekly figure (`"pillShowWeekly"`). Apps without a 5-hour limit (OpenChamber's budget) show their headline number.
+- **Pets move only while their app is busy**: each pet, in the pill and the card, stands still unless its own app is working on a task (busy or waiting for you); another app being busy doesn't wake it. Petting and the right-click animations still play. Untick *Pets move only while their app is busy* (Settings > Pets) to keep them all moving (`"mascotsRestWhenIdle"`).
+- **Petting** plays every animation in order by default; Settings > *Petting plays* > "A random animation" picks at random, never the same one twice in a row (`"petOrder"`).
 - **Limit notifications**: a Windows notification when a real limit crosses `warnPercent` (65) and again at `critPercent` (85). Each fires once per window and re-arms after the limit resets (`"notifyOnLimits"`).
 - **Real limits vs. estimates**: numbers starting with `~` are estimates from local logs against your own `dailyTokenTarget` (Antigravity always; Codex until its CLI has logged rate limits; OpenChamber when nothing is spent). Estimates never trigger notifications.
 - All of the above are also in the **`⚙` Settings window** (Behaviour section, plus a per-app *Headline number* choice for Claude: session or week).
