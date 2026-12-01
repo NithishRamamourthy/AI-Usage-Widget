@@ -125,19 +125,31 @@ Register-UsageProvider @{
         $sessDir = [System.IO.Path]::Combine($claudeDir, 'sessions')
         $projDir = [System.IO.Path]::Combine($claudeDir, 'projects')
 
-        # 1. Live Claude Code CLI sessions
+        # 1. Live Claude Code sessions: sessions\<pid>.json, kept by Claude Code itself.
+        # A file can outlive its process (or its pid be reused), so the process must be alive
+        # and be the same one (procStart = its start FILETIME), as clawd-usage-winwidget does.
         $liveSess = @()
+        $ownPids = @(@($st.probeProc, $script:AccountState.proc) | Where-Object { $_ } | ForEach-Object { $_.Id })
         if (Test-Path $sessDir) {
             foreach ($f in @(Get-ChildItem $sessDir -Filter *.json -File -ErrorAction SilentlyContinue)) {
                 try {
                     $j = [System.IO.File]::ReadAllText($f.FullName, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
-                    if (-not $j.pid) { continue }
+                    if (-not $j.pid -or $ownPids -contains $j.pid) { continue }
                     $p = Get-Process -Id $j.pid -ErrorAction SilentlyContinue
                     if (-not $p) { continue }
-                    $liveSess += @{ busy = ($j.status -eq 'busy'); waiting = ($j.status -eq 'waiting'); name = [string]$j.name }
+                    try {
+                        if ($j.procStart -and [math]::Abs($p.StartTime.ToFileTimeUtc() - [int64]$j.procStart) -gt 50000000) { continue }
+                    } catch {}
+                    $name = [string]$j.name
+                    if (-not $name -and $j.cwd) { $name = Split-Path -Leaf ([string]$j.cwd) }
+                    $liveSess += @{ busy = ($j.status -eq 'busy'); waiting = ($j.status -eq 'waiting'); name = $name
+                                    cwd = [string]$j.cwd; waitingFor = [string]$j.waitingFor; sessionId = [string]$j.sessionId; host = ''
+                                    kind = [string]$j.kind; pid = [int]$j.pid; started = $p.StartTime }
                 } catch {}
             }
         }
+        # ...plus sessions published by other machines (remoteSessions in config.json)
+        $liveSess += @(Get-RemoteSessions $liveSess)
 
         # Claude Code processes only. Excluded: our own /usage probe, and the Claude Desktop app
         # itself (\WindowsApps\Claude_* or \AnthropicClaude\app-*), which is open all day without
@@ -192,13 +204,13 @@ Register-UsageProvider @{
         $badge  = Format-ModelShortName $(if ($latestModel) { $latestModel } else { 'CLAUDE' })
 
         $sessSummary = $(if ($liveSess.Count -gt 0) {
-            "$($liveSess.Count) CLI" + $(if ($busyCount) { " · $busyCount working" } elseif ($waitCount) { " · $waitCount waiting" } else { ' · idle' })
+            (Lf '{0} CLI' $liveSess.Count) + $(if ($busyCount) { Lf ' · {0} working' $busyCount } elseif ($waitCount) { Lf ' · {0} waiting' $waitCount } else { L ' · idle' })
         } elseif ($claudeProcs.Count -gt 0) {
-            "Claude Code running ($($claudeProcs.Count))"
+            Lf 'Claude Code running ({0})' $claudeProcs.Count
         } elseif ($usageRising) {
-            'Usage rising (Claude app / web)'
+            L 'Usage rising (Claude app / web)'
         } else {
-            'No active sessions'
+            L 'No active sessions'
         })
 
         $u = $st.usage
@@ -209,42 +221,42 @@ Register-UsageProvider @{
             $heroWeek = ($appCfg.mainMetric -eq 'week') -and ($null -ne $u.week)
             $pct = $(if ($heroWeek) { $weekPct } else { $sessPct })
 
-            $sessResetTxt = $(if ($u.sessionReset) { "resets in $(Format-ResetSpan $u.sessionReset) ($($u.sessionReset.ToString('ddd h:mmtt').ToLower()))" } elseif ($sessPct -eq 0) { 'not started' } else { '' })
-            $weekResetTxt = $(if ($u.weekReset) { "resets in $(Format-ResetSpan $u.weekReset)" } else { '' })
-            $resetTxt = $(if ($heroWeek) { "Week $weekResetTxt" } else { "Session $sessResetTxt" })
+            $sessResetTxt = $(if ($u.sessionReset) { (Lf 'resets in {0}' (Format-ResetSpan $u.sessionReset)) + " ($($u.sessionReset.ToString('ddd h:mmtt', (Get-LangCulture)).ToLower()))" } elseif ($sessPct -eq 0) { L 'not started' } else { '' })
+            $weekResetTxt = $(if ($u.weekReset) { Lf 'resets in {0}' (Format-ResetSpan $u.weekReset) } else { '' })
+            $resetTxt = $(if ($heroWeek) { Lf 'Week {0}' $weekResetTxt } else { Lf 'Session {0}' $sessResetTxt })
 
             # Second row: the other limit; third: a per-model weekly limit if the plan has one
-            if ($heroWeek) { $r1Lbl = 'CURRENT SESSION'; $r1Pct = $sessPct; $r1Val = "$sessPct% · $sessResetTxt" }
-            else           { $r1Lbl = 'WEEK · ALL MODELS'; $r1Pct = $weekPct; $r1Val = "$weekPct% · $weekResetTxt" }
+            if ($heroWeek) { $r1Lbl = L 'CURRENT SESSION'; $r1Pct = $sessPct; $r1Val = "$sessPct% · $sessResetTxt" }
+            else           { $r1Lbl = L 'WEEK · ALL MODELS'; $r1Pct = $weekPct; $r1Val = "$weekPct% · $weekResetTxt" }
             if ($u.models.Count -gt 0) {
                 $mw = $u.models[0]
-                $r2Lbl = "WEEK · $($mw.name.ToUpper())"; $r2Pct = $mw.pct
-                $r2Val = "$($mw.pct)%" + $(if ($mw.reset) { " · resets in $(Format-ResetSpan $mw.reset)" } else { '' })
+                $r2Lbl = Lf 'WEEK · {0}' $mw.name.ToUpper(); $r2Pct = $mw.pct
+                $r2Val = "$($mw.pct)%" + $(if ($mw.reset) { ' · ' + (Lf 'resets in {0}' (Format-ResetSpan $mw.reset)) } else { '' })
             } else {
-                $r2Lbl = '24H ACTIVITY (THIS PC)'
+                $r2Lbl = L '24H ACTIVITY (THIS PC)'
                 $r2Pct = [int][math]::Min(100, [math]::Round(($turnsToday * 100.0) / 250.0))
-                $r2Val = "$turnsToday turns · $(Format-CompactTokens $tokToday) tok"
+                $r2Val = Lf '{0} turns · {1} tok' $turnsToday (Format-CompactTokens $tokToday)
             }
 
             $ageS = [int]($now - $u.at).TotalSeconds
-            $ageTxt = $(if ($ageS -lt 90) { "${ageS}s ago" } else { "$([int]($ageS / 60))m ago" })
-            $statusTxt = $(if ($st.lastError) { "/usage stale ($ageTxt): $($st.lastError)" } else { "Plan usage via /usage · $ageTxt" })
-            $day1 = $(if ($null -ne $u.req24) { "24h: $($u.req24) requests · $($u.sess24) sessions" } else { "$turnsToday turns · $(Format-CompactTokens $tokToday) tokens (24h)" })
-            $day2 = $(if ($null -ne $u.req7)  { "7d: $($u.req7) requests · $($u.sess7) sessions" }  else { "Latest model: $(if ($latestModel) { $latestModel } else { 'auto' })" })
+            $ageTxt = $(if ($ageS -lt 90) { Lf '{0}s ago' $ageS } else { Lf '{0}m ago' ([int]($ageS / 60)) })
+            $statusTxt = $(if ($st.lastError) { Lf '/usage stale ({0}): {1}' $ageTxt $st.lastError } else { Lf 'Plan usage via /usage · {0}' $ageTxt })
+            $day1 = $(if ($null -ne $u.req24) { Lf '24h: {0} requests · {1} sessions' $u.req24 $u.sess24 } else { Lf '{0} turns · {1} tokens (24h)' $turnsToday (Format-CompactTokens $tokToday) })
+            $day2 = $(if ($null -ne $u.req7)  { Lf '7d: {0} requests · {1} sessions' $u.req7 $u.sess7 }  else { Lf 'Latest model: {0}' $(if ($latestModel) { $latestModel } else { 'auto' }) })
             $displayNum = "$pct"
         } else {
             # ---- No /usage yet (first seconds after launch, or CLI unavailable): local estimate ----
             $target5h = [math]::Max(150000, [int64]$appCfg.dailyTokenTarget)
             $pct = [int][math]::Min(99, [math]::Round(($eff5h * 100.0) / $target5h))
-            $resetTxt = $(if ($st.lastError) { "Real usage unavailable: $($st.lastError)" } else { 'Fetching real usage from claude /usage...' })
-            $r1Lbl = '24H ACTIVITY (THIS PC)'
+            $resetTxt = $(if ($st.lastError) { Lf 'Real usage unavailable: {0}' $st.lastError } else { L 'Fetching real usage from claude /usage...' })
+            $r1Lbl = L '24H ACTIVITY (THIS PC)'
             $r1Pct = [int][math]::Min(100, [math]::Round(($turnsToday * 100.0) / 250.0))
-            $r1Val = "$turnsToday turns · $(Format-CompactTokens $tokToday) tok"
-            $r2Lbl = 'LOCAL 5H ESTIMATE'; $r2Pct = $pct
-            $r2Val = "$(Format-CompactTokens $eff5h) weighted tok"
-            $statusTxt = 'Estimate from local logs (not your plan limit)'
-            $day1 = "$turnsToday turns · $(Format-CompactTokens $tokToday) total tokens (24h)"
-            $day2 = "Latest model: $(if ($latestModel) { $latestModel } else { 'auto' })"
+            $r1Val = Lf '{0} turns · {1} tok' $turnsToday (Format-CompactTokens $tokToday)
+            $r2Lbl = L 'LOCAL 5H ESTIMATE'; $r2Pct = $pct
+            $r2Val = Lf '{0} weighted tok' (Format-CompactTokens $eff5h)
+            $statusTxt = L 'Estimate from local logs (not your plan limit)'
+            $day1 = Lf '{0} turns · {1} tokens (24h)' $turnsToday (Format-CompactTokens $tokToday)
+            $day2 = Lf 'Latest model: {0}' $(if ($latestModel) { $latestModel } else { 'auto' })
             $displayNum = "~$pct"
         }
 
@@ -277,6 +289,8 @@ Register-UsageProvider @{
             row2Pct     = $r2Pct
             row2Color   = '#FFA78BFA'
             sessionsTxt = $sessSummary
+            sessionsList = @($liveSess)   # hover list on the card's SESSIONS line
+            statusPage  = 'https://status.claude.com'
             statusTxt   = $statusTxt
             dayLine1    = $day1
             dayLine2    = $day2

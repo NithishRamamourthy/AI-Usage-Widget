@@ -577,6 +577,31 @@ function Step-MascotActFrame($f) {
     return $bubble
 }
 
+# Reactions to what the app is doing (clawd-usage-winwidget), tracked per app so switching
+# the focused app is never mistaken for a change:
+#   a session finished its reply (busy went down, nobody started waiting)  -> hops
+#   the limit reset (reset time moved forward and the % dropped)           -> celebrates, confetti
+$script:MzTrack = @{}
+function Step-MascotReactions([string]$appId, $snap, $pct) {
+    $tr = $script:MzTrack[$appId]
+    $busyN = [int]$snap.busy; $waitN = [int]$snap.waiting
+    $reset = $snap.resetAt
+    if (-not $tr) {
+        $script:MzTrack[$appId] = @{ busy = $busyN; waiting = $waitN; lastReset = $reset; lastPct = $pct }
+        return
+    }
+    $m = $script:Mz
+    if ($tr.busy -gt 0 -and $busyN -lt $tr.busy -and $waitN -le $tr.waiting -and -not $m.act) { Start-MascotAct 'jump' }
+    $tr.busy = $busyN; $tr.waiting = $waitN
+    if ($reset -is [datetime]) {
+        if ($tr.lastReset -is [datetime] -and $reset -gt $tr.lastReset.AddMinutes(1) -and $null -ne $tr.lastPct -and $pct -lt $tr.lastPct) {
+            $m.act = $null
+            Start-MascotAct 'celebrate'
+        }
+        $tr.lastReset = $reset; $tr.lastPct = $pct
+    }
+}
+
 function Step-Mascot([string]$appId, $snap) {
     $m = $script:Mz
     $m.tick++
@@ -596,9 +621,13 @@ function Step-Mascot([string]$appId, $snap) {
         elseif ($snap.active)        { $m.mood = 'idle' }
         else                         { $m.mood = 'sleep' }
         $m.crit = $pct -ge [double]$script:Cfg.critPercent
+        Step-MascotReactions $appId $snap $pct
     }
 
     $mood = $(if ($m.forceMood) { $m.forceMood } else { $m.mood })
+    # No mouse over the card for 10 minutes while idle: dozes standing up (clawd-usage-winwidget)
+    if ($win.IsMouseOver) { $m.idleSince = Get-Date }
+    if ($mood -eq 'idle' -and -not $m.forceMood -and ((Get-Date) - $m.idleSince).TotalMinutes -ge 10) { $mood = 'doze' }
     if ($mood -eq 'sleep' -and $appId -eq 'claude') {
         if (-not $m.buried -and -not $m.act) { $m.buried = $true; Start-MascotAct 'burrow' }
     } elseif ($m.buried) {
@@ -624,6 +653,13 @@ function Step-Mascot([string]$appId, $snap) {
             'sleep' {
                 $f.dig = $(if ($appId -eq 'claude') { $BurrowDig } else { 0 })
                 $f.eyes = 'closed'; $f.look = 0; $zzz = $true
+            }
+            'doze' {
+                # Nods off, and sometimes startles and goggles
+                $f.look = 0
+                $p = $m.tick % 70
+                if ($p -lt 6) { $f.eyes = 'wide'; if ($p -lt 2) { $f.lift = 1.5 } }
+                else { $f.eyes = 'blink'; $zzz = $true }
             }
             'dead' {
                 $f.flip = $true; $f.eyes = 'x'; $f.look = 0
@@ -665,6 +701,9 @@ function Step-Mascot([string]$appId, $snap) {
                         $m.look = $m.dir
                         $walking = $true
                     }
+                } elseif ($m.crit -and -not $still) {
+                    # Limit nearly used up: eyes dart nervously
+                    $m.look = $(if ([math]::Floor($m.tick / 5) % 2) { -1 } else { 1 })
                 } elseif ($win.IsMouseOver -and -not $still) {
                     $mx = [System.Windows.Input.Mouse]::GetPosition($UI.MascotArea).X
                     $cx = $m.x + $MascotW / 2
@@ -676,6 +715,8 @@ function Step-Mascot([string]$appId, $snap) {
                     if ($working) {
                         if ($f.feet -eq 'left' -and $perky) { $f.lift = 1.0 }
                         $dust = $true
+                    } elseif ($perky -and $m.noteT -lt 0 -and $script:Rnd.Next(80) -eq 0) {
+                        $m.noteT = 0   # whistles while strolling
                     }
                 }
                 $f.look = $m.look
@@ -690,12 +731,19 @@ function Step-Mascot([string]$appId, $snap) {
     }
 
     if ($m.loveT -ge 0 -and -not $m.act -and $f.eyes -eq 'open') { $f.eyes = 'happy' }
+    # Whistling: a note above his head, if no other bubble is showing
+    if ($m.noteT -ge 0) {
+        if (-not $bubble -and $mood -eq 'idle') { $bubble = [string][char]0x266A }
+        $m.noteT++
+        if ($m.noteT -ge 30) { $m.noteT = -1 }
+    }
     if ($canBlink -and $f.eyes -eq 'open' -and $m.tick -ge $m.blinkAt) {
         $f.eyes = 'blink'
         if ($m.tick -ge $m.blinkAt + 1) { $m.blinkAt = $m.tick + $script:Rnd.Next(25, 65) }
     }
 
-    $skin = Get-ActiveSkin $appId
+    # A scene can dress him up for a moment (Cyberpunk's easter egg: the Netrunner)
+    $skin = $(if ($script:ForcedSkin) { $script:ForcedSkin } else { Get-ActiveSkin $appId })
     Render-MascotFrame $appId $f $skin $m.tick
 
     [System.Windows.Controls.Canvas]::SetLeft($UI.Mascot, [math]::Round($m.x))

@@ -14,10 +14,10 @@ function Get-TrayTooltip($snap) {
     $r = $snap.resetAt
     if ($r -is [datetime] -and $r -gt (Get-Date)) {
         if ($script:Cfg.trayResetClock) {
-            $day = $(if ($r.Date -eq (Get-Date).Date) { '' } elseif ($r.Date -eq (Get-Date).Date.AddDays(1)) { 'tmrw ' } else { $r.ToString('ddd ') })
-            $tip += " · resets $day$($r.ToString('HH:mm'))"
+            $day = $(if ($r.Date -eq (Get-Date).Date) { '' } elseif ($r.Date -eq (Get-Date).Date.AddDays(1)) { (L 'tmrw') + ' ' } else { $r.ToString('ddd ', (Get-LangCulture)) })
+            $tip += ' · ' + (Lf 'resets {0}' "$day$($r.ToString('HH:mm'))")
         } else {
-            $tip += " · resets in $(Format-ResetSpan $r)"
+            $tip += ' · ' + (Lf 'resets in {0}' (Format-ResetSpan $r))
         }
     }
     return $tip
@@ -79,8 +79,8 @@ function Update-LimitAlerts {
         if ($level -le $prev -or -not $script:Cfg.notifyOnLimits) { continue }
 
         $name  = $(if ($script:Providers[$id].title) { (Get-Culture).TextInfo.ToTitleCase(($script:Providers[$id].title -replace '\s*USAGE$', '').ToLower()) } else { $id })
-        $title = "$name at $($s.displayNum)$($s.displayUnit)" + $(if ($level -eq 2) { ' - nearly at the limit' } else { '' })
-        $text  = $(if ($s.resetLine) { [string]$s.resetLine } else { 'Usage limit warning' })
+        $title = (Lf '{0} at {1}' $name "$($s.displayNum)$($s.displayUnit)") + $(if ($level -eq 2) { L ' - nearly at the limit' } else { '' })
+        $text  = $(if ($s.resetLine) { [string]$s.resetLine } else { L 'Usage limit warning' })
         $icon  = $(if ($level -eq 2) { [System.Windows.Forms.ToolTipIcon]::Warning } else { [System.Windows.Forms.ToolTipIcon]::Info })
         Show-LimitAlert $title $text $icon
     }
@@ -95,14 +95,16 @@ function Stop-AllAndExit {
     try { [Aiw.OutsideClick]::Stop() } catch {}
     try { [Aiw.PillDock]::Stop() } catch {}
     try { Save-Config $script:Cfg } catch {}
-    foreach ($p in @($script:ClaudeState.probeProc, $script:AgState.probeProc, $script:OCState.probeProc)) {
+    foreach ($p in @($script:ClaudeState.probeProc, $script:AgState.probeProc, $script:OCState.probeProc,
+                     $script:AccountState.proc, $script:ClaudeVer.proc)) {
         if ($p -and -not $p.HasExited) {
             try { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } catch {}
         }
     }
     foreach ($f in @($script:ClaudeState.probeFile, $script:ClaudeState.errFile,
                      $script:AgState.probeFile, $script:AgState.errFile, $script:AgState.logFile,
-                     $script:OCState.probeFile, $script:OCState.errFile)) {
+                     $script:OCState.probeFile, $script:OCState.errFile,
+                     $script:AccountState.file, $script:ClaudeVer.file)) {
         if ($f -and (Test-Path $f)) { Remove-Item $f -Force -ErrorAction SilentlyContinue }
     }
     $script:Notify.Visible = $false
@@ -118,11 +120,11 @@ function Stop-AllAndExit {
 
 # WinForms Tray Context Menu
 $trayMenu = New-Object System.Windows.Forms.ContextMenuStrip
-$miToggle = $trayMenu.Items.Add('Show / Hide Floating Card')
+$miToggle = $trayMenu.Items.Add('Show / Hide Floating Card'); $miToggle.Tag = 'Show / Hide Floating Card'
 $miToggle.add_Click({ Toggle-FlyoutWindow })
-$miCustom = $trayMenu.Items.Add('Customize Skins & Themes...')
+$miCustom = $trayMenu.Items.Add('Customize Skins & Themes...'); $miCustom.Tag = 'Customize Skins & Themes...'
 $miCustom.add_Click({ Show-SettingsDialog })
-$miResetPos = $trayMenu.Items.Add('Reset Dock Positions')
+$miResetPos = $trayMenu.Items.Add('Reset Dock Positions'); $miResetPos.Tag = 'Reset Dock Positions'
 $miResetPos.add_Click({
     $script:Cfg.pillLeft   = $null; $script:Cfg.pillTop   = $null
     $script:Cfg.flyoutLeft = $null; $script:Cfg.flyoutTop = $null
@@ -130,12 +132,18 @@ $miResetPos.add_Click({
     Update-PillPosition
     Update-FlyoutPosition
 })
-$miFolder = $trayMenu.Items.Add('Open Widget Folder')
+$miFolder = $trayMenu.Items.Add('Open Widget Folder'); $miFolder.Tag = 'Open Widget Folder'
 $miFolder.add_Click({ Start-Process explorer.exe -ArgumentList "`"$($script:Root)`"" })
 [void]$trayMenu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
-$miExit = $trayMenu.Items.Add('Exit')
+$miExit = $trayMenu.Items.Add('Exit'); $miExit.Tag = 'Exit'
 $miExit.add_Click({ Stop-AllAndExit })
 $script:Notify.ContextMenuStrip = $trayMenu
+
+# Tray menu items keep their English text in Tag; re-run after a language change
+function Convert-TrayMenuLanguage {
+    foreach ($it in $trayMenu.Items) { if ($it.Tag -is [string]) { $it.Text = L $it.Tag } }
+}
+Convert-TrayMenuLanguage
 
 $script:Notify.add_MouseClick({
     param($s, $e)
@@ -149,7 +157,7 @@ function Open-MascotContextMenu {
 
     # 1. Skins Submenu
     $mSkins = New-Object System.Windows.Controls.MenuItem
-    $mSkins.Header = "Skin ($aid)"
+    $mSkins.Header = Lf 'Skin ({0})' $aid
     $curSkin = (Get-AppCfg $aid).skin
     foreach ($sk in (Get-SkinsForApp $aid).Values) {
         $item = New-Object System.Windows.Controls.MenuItem
@@ -170,7 +178,7 @@ function Open-MascotContextMenu {
 
     # 2. Play Animation Submenu
     $mActs = New-Object System.Windows.Controls.MenuItem
-    $mActs.Header = 'Play Animation'
+    $mActs.Header = L 'Play Animation'
     foreach ($actName in @('jump', 'turn', 'coin-hop', 'peekaboo', 'waddle', 'celebrate', 'sneeze', 'wink', 'boop', 'soul')) {
         $item = New-Object System.Windows.Controls.MenuItem
         $item.Header = $actName
@@ -182,7 +190,7 @@ function Open-MascotContextMenu {
 
     # 3. Force Mood Submenu
     $mMood = New-Object System.Windows.Controls.MenuItem
-    $mMood.Header = 'Mascot Mood'
+    $mMood.Header = L 'Mascot Mood'
     foreach ($md in @('auto', 'work', 'idle', 'wait', 'sleep', 'dead')) {
         $item = New-Object System.Windows.Controls.MenuItem
         $item.Header = $md
@@ -198,9 +206,30 @@ function Open-MascotContextMenu {
     }
     [void]$cm.Items.Add($mMood)
 
+    # 4. Sky preview: any time of day or weather on the real sky ('Live' goes back to the real thing)
+    $mSky = New-Object System.Windows.Controls.MenuItem
+    $mSky.Header = L 'Sky (preview)'
+    foreach ($o in @(@('Live', 'live'), @('Dawn', 'p:dawn'), @('Day', 'p:day'), @('Dusk', 'p:dusk'), @('Night', 'p:night'),
+                     @('Clear', 'w:0'), @('Cloudy', 'w:3'), @('Fog', 'w:45'), @('Rain', 'w:63'), @('Snow', 'w:73'), @('Thunderstorm', 'w:95'))) {
+        $item = New-Object System.Windows.Controls.MenuItem
+        $item.Header = L $o[0]
+        $item.Tag = $o[1]
+        $item.add_Click({
+            param($sender, $e)
+            $tag = [string]$sender.Tag
+            $s = $script:Sky
+            if ($tag -eq 'live')     { Set-SkyPreview '' $null }
+            elseif ($tag -like 'p:*') { Set-SkyPreview $tag.Substring(2) $s.forceWx }
+            else                      { Set-SkyPreview $s.force ([int]$tag.Substring(2)) }
+        })
+        [void]$mSky.Items.Add($item)
+        if ($o[1] -eq 'p:night') { [void]$mSky.Items.Add((New-Object System.Windows.Controls.Separator)) }
+    }
+    [void]$cm.Items.Add($mSky)
+
     [void]$cm.Items.Add((New-Object System.Windows.Controls.Separator))
     $mEdit = New-Object System.Windows.Controls.MenuItem
-    $mEdit.Header = 'Customize Widget...'
+    $mEdit.Header = L 'Customize Widget...'
     $mEdit.add_Click({ Show-SettingsDialog })
     [void]$cm.Items.Add($mEdit)
 

@@ -159,16 +159,16 @@ $win.Show(); Sync-WidgetUI
 $m = $script:Mz
 $m.forceMood = 'idle'; $m.buried = $false; $m.act = $null; $m.target = $null
 $frames = New-Object 'System.Collections.Generic.List[System.Windows.Media.Imaging.BitmapSource]'
-for ($i = 0; $i -lt 6; $i++) { Step-SkyScene 'claude'; Step-Mascot 'claude' $script:Snapshots['claude']; $frames.Add((Get-WindowFrame $win)) }
+for ($i = 0; $i -lt 6; $i++) { Step-CardSky 'claude'; Step-Mascot 'claude' $script:Snapshots['claude']; $frames.Add((Get-WindowFrame $win)) }
 foreach ($act in 'jump', 'boop', 'wink', 'peekaboo', 'celebrate') {
     Start-MascotAct $act
     $m.loveT = 0
     $guard = 0
     while ($m.act -and $guard -lt 80) {
-        Step-SkyScene 'claude'; Step-Mascot 'claude' $script:Snapshots['claude']
+        Step-CardSky 'claude'; Step-Mascot 'claude' $script:Snapshots['claude']
         $frames.Add((Get-WindowFrame $win)); $guard++
     }
-    for ($i = 0; $i -lt 3; $i++) { Step-SkyScene 'claude'; Step-Mascot 'claude' $script:Snapshots['claude']; $frames.Add((Get-WindowFrame $win)) }
+    for ($i = 0; $i -lt 3; $i++) { Step-CardSky 'claude'; Step-Mascot 'claude' $script:Snapshots['claude']; $frames.Add((Get-WindowFrame $win)) }
 }
 [AiwMedia.GifWriter]::Save((Join-Path $out 'petting.gif'), $frames, 8)
 $m.forceMood = $null

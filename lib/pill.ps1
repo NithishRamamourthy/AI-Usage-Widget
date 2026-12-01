@@ -221,7 +221,7 @@ function Build-TaskbarPill($activeList) {
         $dot.Width = 6; $dot.Height = 6; $dot.Fill = New-WpfBrush '#FF71717A'
         $dot.VerticalAlignment = 'Center'; $dot.Margin = '0,0,5,0'
         $lbl = New-Object System.Windows.Controls.TextBlock
-        $lbl.Text = 'AI Idle'; $lbl.FontFamily = 'Segoe UI'; $lbl.FontSize = 10.5; $lbl.FontWeight = 'SemiBold'
+        $lbl.Text = L 'AI Idle'; $lbl.FontFamily = 'Segoe UI'; $lbl.FontSize = 10.5; $lbl.FontWeight = 'SemiBold'
         $lbl.Foreground = New-WpfBrush '#FF9CA3AF'; $lbl.VerticalAlignment = 'Center'
         [void]$row.Children.Add($dot); [void]$row.Children.Add($lbl)
         $chip.Child = $row
@@ -279,7 +279,7 @@ function Build-TaskbarPill($activeList) {
         $col2 = Get-SecondaryLevelHex $s.pctWeek '#FF60A5FA'
         $hasSec = [bool]$script:Cfg.pillShowWeekly -and $null -ne $s.pctWeek -and $null -ne $s.pct5h
         $primText = $(if ($null -ne $s.pct5h) { "$p5%" } else { "$($s.displayNum)$(if ($s.displayUnit -eq '%') { '%' } else { '' })" })
-        $tip = "$($s.title) · $($s.modelBadge) · $primText" + $(if ($hasSec) { " · week $($s.pctWeek)%" } else { '' })
+        $tip = "$($s.title) · $($s.modelBadge) · $primText" + $(if ($hasSec) { ' · ' + (Lf 'week {0}%' $s.pctWeek) } else { '' })
 
         # Ensure walker state exists per app
         if (-not $script:PillAnim.walkers.ContainsKey($s.id)) {

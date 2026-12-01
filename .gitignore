@@ -6,6 +6,16 @@ config.json.bad-*
 
 # Runtime output
 widget-error.log
+usage-history.json
+usage-history.json.tmp
+update-state.json
 
 # Installer build output (tools/build-installer.ps1)
 dist/
+
+# Clawd panel runtime state (chat session, PC tips seen)
+advisor-state.json
+chat-state.json
+
+# Local working notes
+PORTING-PROGRESS.md

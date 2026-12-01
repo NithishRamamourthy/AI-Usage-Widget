@@ -77,15 +77,15 @@ Register-UsageProvider @{
         $isEstimate = ($null -eq $primaryPct)
         $pct = $(if (-not $isEstimate) { $primaryPct } else { 0 })
         $badge = Format-ModelShortName $(if ($latestModel) { $latestModel } else { 'GPT-CODEX' })
-        $resetTxt = $(if ($isEstimate) { 'No limits yet: shown after Codex replies once' }
-                      elseif ($resetDt -and $resetDt -gt $now) { "5h limit resets in $(Format-ResetSpan $resetDt)" }
-                      elseif ($resetDt) { '5h limit has reset (waiting for next Codex run)' }
-                      else { '5h limit' })
+        $resetTxt = $(if ($isEstimate) { L 'No limits yet: shown after Codex replies once' }
+                      elseif ($resetDt -and $resetDt -gt $now) { Lf '5h limit resets in {0}' (Format-ResetSpan $resetDt) }
+                      elseif ($resetDt) { L '5h limit has reset (waiting for next Codex run)' }
+                      else { L '5h limit' })
         if ($null -ne $secondaryPct) {
-            $r1Lbl = 'WEEK · CODEX'; $r1Pct = $secondaryPct
-            $r1Val = "$secondaryPct%" + $(if ($weekResetDt -and $weekResetDt -gt $now) { " · resets in $(Format-ResetSpan $weekResetDt)" } else { '' })
+            $r1Lbl = L 'WEEK · CODEX'; $r1Pct = $secondaryPct
+            $r1Val = "$secondaryPct%" + $(if ($weekResetDt -and $weekResetDt -gt $now) { ' · ' + (Lf 'resets in {0}' (Format-ResetSpan $weekResetDt)) } else { '' })
         } else {
-            $r1Lbl = 'SESSIONS (24H)'; $r1Pct = [int][math]::Min(100, $sessToday * 10); $r1Val = "$sessToday sessions"
+            $r1Lbl = L 'SESSIONS (24H)'; $r1Pct = [int][math]::Min(100, $sessToday * 10); $r1Val = Lf '{0} sessions' $sessToday
         }
 
         return @{
@@ -113,14 +113,15 @@ Register-UsageProvider @{
             row1Val     = $r1Val
             row1Pct     = $r1Pct
             row1Color   = '#FF2DD4BF'
-            row2Lbl     = "$badge · 24H TOKENS"
+            row2Lbl     = Lf '{0} · 24H TOKENS' $badge
             row2Val     = "$(Format-CompactTokens $tokToday) tok"
             row2Pct     = $tokPct
             row2Color   = '#FF38BDF8'
-            sessionsTxt = $(if ($procs.Count -gt 0) { "$($procs.Count) CLI running" } elseif ($recentWrite) { 'Recent CLI session' } else { 'Idle' })
-            statusTxt   = $(if ($isEstimate) { 'Waiting for Codex to log its limits' } else { 'Plan limits from Codex CLI logs' })
-            dayLine1    = "$sessToday sessions · $(Format-CompactTokens $tokToday) tokens (24h)"
-            dayLine2    = "Model: $(if ($latestModel) { $latestModel } else { 'gpt-codex' })"
+            sessionsTxt = $(if ($procs.Count -gt 0) { Lf '{0} CLI running' $procs.Count } elseif ($recentWrite) { L 'Recent CLI session' } else { L 'Idle' })
+            statusTxt   = $(if ($isEstimate) { L 'Waiting for Codex to log its limits' } else { L 'Plan limits from Codex CLI logs' })
+            statusPage  = 'https://status.openai.com'   # service status line (same Statuspage API as Claude's)
+            dayLine1    = Lf '{0} sessions · {1} tokens (24h)' $sessToday (Format-CompactTokens $tokToday)
+            dayLine2    = Lf 'Model: {0}' $(if ($latestModel) { $latestModel } else { 'gpt-codex' })
             sparkColors = @()
         }
     }

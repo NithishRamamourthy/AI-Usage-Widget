@@ -247,6 +247,8 @@ foreach ($n in @(
     'Row2Grid','LblRow2','ValRow2','Row2BarBg','BarRow2',
     'LblSessions','ValSessions','StatusRow','StatusDot','LineStatus',
     'DetailsPanel','LineDay1','LineDay2','IdlePeekList','SessionsRow','StatsBlock',
+    'ServiceRow','ServiceDot','LineService','VersionBlock','LineClaudeVer','LineWidgetVer',
+    'HistPanel','HistChart','HistDays','HistCaption','ProjPanel','ProjRows','TipBadge','TipIcon','TipCount',
     'LineFooterLeft','LineStamp'
 )) {
     $UI[$n] = $win.FindName($n)

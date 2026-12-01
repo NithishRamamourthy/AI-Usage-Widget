@@ -62,6 +62,8 @@
           <TextBlock x:Name="TabWindow" Text="Window" Style="{StaticResource Tab}"/>
           <TextBlock x:Name="TabPets"   Text="Pets"   Style="{StaticResource Tab}"/>
           <TextBlock x:Name="TabApps"   Text="Apps"   Style="{StaticResource Tab}"/>
+          <TextBlock x:Name="TabClawd"  Text="Clawd"  Style="{StaticResource Tab}"/>
+          <TextBlock x:Name="TabClaude" Text="Claude Code" Style="{StaticResource Tab}"/>
         </StackPanel>
       </Grid>
 
@@ -69,11 +71,21 @@
         <Grid>
           <!-- ===================================================== LOOK -->
           <StackPanel x:Name="PageLook">
+            <TextBlock Text="LANGUAGE" Style="{StaticResource Section}"/>
+            <ComboBox x:Name="CmbLanguage" Margin="0,0,0,8"/>
+
             <TextBlock Text="TASKBAR PILL STYLE" Style="{StaticResource Section}"/>
             <ComboBox x:Name="CmbPillStyle" Margin="0,0,0,8"/>
 
             <TextBlock Text="THEME" Style="{StaticResource Section}"/>
-            <ComboBox x:Name="CmbTheme" Margin="0,0,0,8"/>
+            <ComboBox x:Name="CmbTheme" Margin="0,0,0,2"/>
+            <TextBlock Text="Halloween, Christmas, Cyberpunk, Space and Ocean are animated. By season: Halloween in Sep-Oct, Christmas Nov-14 Jan."
+                       Style="{StaticResource Hint}" Margin="0,0,0,8"/>
+
+            <TextBlock Text="SKY" Style="{StaticResource Section}"/>
+            <ComboBox x:Name="CmbSkyMode" Margin="0,0,0,2"/>
+            <TextBlock Text="Real sky follows your sunrise, sunset, moon phase and live weather (hover the sky for details). Each app can override it on the Apps tab."
+                       Style="{StaticResource Hint}" Margin="0,0,0,8"/>
 
             <TextBlock Text="ACCENT COLOUR" Style="{StaticResource Section}"/>
             <Grid Margin="0,0,0,2">
@@ -110,7 +122,10 @@
             <CheckBox x:Name="ChkShowMascot"   Content="Pet"/>
             <CheckBox x:Name="ChkShowSky"      Content="Sky behind the pet"/>
             <CheckBox x:Name="ChkShowSessions" Content="Sessions line"/>
-            <CheckBox x:Name="ChkShowStats"    Content="24h / 7d stats in the details" Margin="0,0,0,8"/>
+            <CheckBox x:Name="ChkShowStats"    Content="24h / 7d stats in the details"/>
+            <CheckBox x:Name="ChkShowHistory"  Content="7-day chart and top projects in the details"/>
+            <CheckBox x:Name="ChkShowStatus"   Content="Service status (Claude, Codex)"/>
+            <CheckBox x:Name="ChkShowAccount"  Content="Claude plan and account" Margin="0,0,0,8"/>
 
             <TextBlock Text="TASKBAR PILL" Style="{StaticResource Section}"/>
             <Grid Margin="0,0,0,6">
@@ -147,7 +162,8 @@
               <TextBlock Text="Tray tooltip resets" Style="{StaticResource RowLabel}"/>
               <ComboBox x:Name="CmbTrayClock" Grid.Column="1" Width="140"/>
             </Grid>
-            <CheckBox x:Name="ChkNotify" Content="Notify me near my limits" Margin="0,0,0,4"/>
+            <CheckBox x:Name="ChkNotify" Content="Notify me near my limits"/>
+            <CheckBox x:Name="ChkWidgetUpdates" Content="Tell me when a new widget version is out" Margin="0,0,0,4"/>
           </StackPanel>
 
           <!-- ===================================================== PETS -->
@@ -167,26 +183,55 @@
             <TextBlock Text="Each app's skin is set on the Apps tab." Style="{StaticResource Hint}"/>
           </StackPanel>
 
+          <!-- ===================================================== CLAWD (the panel) -->
+          <StackPanel x:Name="PageClawd" Visibility="Collapsed">
+            <TextBlock Text="The icon left of the hearts opens Clawd's panel: chat, reminders, tasks, actions, lists and tips about this PC."
+                       Style="{StaticResource Hint}" Margin="0,0,0,8"/>
+            <TextBlock Text="PANEL TABS" Style="{StaticResource Section}"/>
+            <CheckBox x:Name="ChkShowChat"      Content="Chat with Clawd (uses your plan's limits)"/>
+            <CheckBox x:Name="ChkShowReminders" Content="Reminders"/>
+            <CheckBox x:Name="ChkShowTasks"     Content="Recurring tasks"/>
+            <CheckBox x:Name="ChkShowActions"   Content="Actions"/>
+            <CheckBox x:Name="ChkShowLists"     Content="Lists" Margin="0,0,0,8"/>
+
+            <TextBlock Text="TIPS" Style="{StaticResource Section}"/>
+            <CheckBox x:Name="ChkShowAdvisor" Content="Tips about this PC (local, read-only)"/>
+            <Button x:Name="BtnAdvisorNow" Content="Look the computer over now" Padding="8,3" FontSize="10.5"
+                    Cursor="Hand" HorizontalAlignment="Left" Margin="0,2,0,8"/>
+
+            <TextBlock Text="CHAT" Style="{StaticResource Section}"/>
+            <Grid Margin="0,0,0,6">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="Chat model" Style="{StaticResource RowLabel}"/>
+              <ComboBox x:Name="CmbChatModel" Grid.Column="1" Width="140"/>
+            </Grid>
+            <CheckBox x:Name="ChkChatCompact" Content="Short replies and quick checks"
+                      ToolTip="Off: Clawd is a full agent - replies as long as needed, deep checks, no time limit."/>
+            <CheckBox x:Name="ChkChatBypass" Content="Full access"
+                      ToolTip="The chat runs in Claude Code's bypassPermissions mode: reads files anywhere and no call is refused. Changes still come as scripts you approve."/>
+            <CheckBox x:Name="ChkClawdSession" Content="Clawd's own session (talk to him from your phone)" Margin="0,0,0,2"
+                      ToolTip="Keeps a Claude Code session running in Clawd's home with Remote Control, so you can talk to him from the Claude app or claude.ai."/>
+          </StackPanel>
+
+          <!-- ============================================== CLAUDE CODE (built in lib/claude-settings.ps1) -->
+          <StackPanel x:Name="PageClaude" Visibility="Collapsed"/>
+
           <!-- ===================================================== APPS -->
           <StackPanel x:Name="PageApps" Visibility="Collapsed">
             <TextBlock Text="APP" Style="{StaticResource Section}"/>
             <ComboBox x:Name="CmbApp" Margin="0,0,0,8"/>
             <CheckBox x:Name="ChkAppEnabled" Content="Track this app when active" Margin="0,0,0,8"/>
 
-            <Grid Margin="0,0,0,8">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="*"/>
-              </Grid.ColumnDefinitions>
-              <StackPanel Margin="0,0,6,0">
-                <TextBlock Text="PET SKIN (skins/)" Style="{StaticResource Section}"/>
-                <ComboBox x:Name="CmbSkin"/>
-              </StackPanel>
-              <StackPanel Grid.Column="1" Margin="6,0,0,0">
-                <TextBlock Text="SKY SCENE" Style="{StaticResource Section}"/>
-                <ComboBox x:Name="CmbScene"/>
-              </StackPanel>
-            </Grid>
+            <TextBlock Text="PET SKIN  ·  hover to preview, click to pick" Style="{StaticResource Section}"/>
+            <WrapPanel x:Name="SkinCards" Margin="0,2,0,4"/>
+            <!-- the picked skin; kept (hidden) as the value the cards set -->
+            <ComboBox x:Name="CmbSkin" Visibility="Collapsed"/>
+
+            <TextBlock Text="SKY SCENE" Style="{StaticResource Section}"/>
+            <ComboBox x:Name="CmbScene" Margin="0,0,0,8"/>
 
             <Grid Margin="0,0,0,8">
               <Grid.ColumnDefinitions>

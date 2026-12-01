@@ -15,7 +15,7 @@ Add-Type -Namespace Win32 -Name IconUtil -MemberDefinition @'
     public static extern bool DestroyIcon(System.IntPtr hIcon);
 '@
 
-$WidgetVersion     = '1.1.0'
+$WidgetVersion     = '1.2.0'
 $script:Root       = Split-Path -Parent $MyInvocation.MyCommand.Path
 # AIW_CONFIG_FILE lets the smoke test run on a copy, so it never rewrites your settings
 $script:ConfigPath = $(if ($env:AIW_CONFIG_FILE) { $env:AIW_CONFIG_FILE } else { [System.IO.Path]::Combine($script:Root, 'config.json') })
@@ -58,7 +58,7 @@ foreach ($sub in @('claude', 'codex', 'antigravity', 'openchamber', 'shared')) {
 }
 
 # Load modules in dependency order
-foreach ($mod in @('config', 'theme', 'skins', 'window', 'hearts', 'scenes', 'mascot', 'pill', 'providers', 'settings', 'tray')) {
+foreach ($mod in @('config', 'ported/i18n', 'ported/format', 'l10n', 'theme', 'skins', 'window', 'hearts', 'scenes', 'mascot', 'pill', 'providers', 'settings', 'tray', 'online', 'history', 'sky-host', 'claude-settings', 'panel-host')) {
     . ([System.IO.Path]::Combine($script:Root, 'lib', "$mod.ps1"))
 }
 Clear-StaleTempFiles
@@ -88,8 +88,13 @@ function Set-DetailsExpanded([bool]$expand) {
     $script:Cfg.expanded = $expand
     $UI.DetailsPanel.Visibility = $(if ($expand) { 'Visible' } else { 'Collapsed' })
     $UI.BtnToggle.Text = $(if ($expand) { [string][char]0x25B4 } else { [string][char]0x25BE })
+    # The chart is only drawn while the details are open: draw it now rather than on the next refresh
+    if ($expand -and $script:FocusedApp -and (Get-Command Update-History -ErrorAction SilentlyContinue)) {
+        $script:HistKey = $null; Update-History $script:FocusedApp
+    }
 }
 Set-DetailsExpanded ([bool]$script:Cfg.expanded)
+Convert-UiLanguage $win; Convert-UiLanguage $pillWin   # card and pill XAML into the chosen language
 
 function Sync-WidgetUI {
     $activeList = Get-ActiveSnapshots
@@ -182,11 +187,14 @@ function Sync-WidgetUI {
     $UI.LineDay1.Text          = $cur.dayLine1
     $UI.LineDay2.Text          = $cur.dayLine2
 
+    Update-OnlineUI $cur
+    Update-History $cur.id
+
     # Populate Idle Peek List inside Details
     $UI.IdlePeekList.Children.Clear()
     if ($idleList.Count -eq 0) {
         $noneLbl = New-Object System.Windows.Controls.TextBlock
-        $noneLbl.Text = 'All enabled apps are currently active!'
+        $noneLbl.Text = L 'All enabled apps are currently active!'
         $noneLbl.FontSize = 9.5; $noneLbl.Foreground = New-WpfBrush '#FF71717A'
         [void]$UI.IdlePeekList.Children.Add($noneLbl)
     } else {
@@ -195,7 +203,7 @@ function Sync-WidgetUI {
             $ir.Margin = '0,0,0,3'; $ir.Cursor = [System.Windows.Input.Cursors]::Hand
             $ir.Background = [System.Windows.Media.Brushes]::Transparent
             $tL = New-Object System.Windows.Controls.TextBlock
-            $tL.Text = "$($idl.short) · $($idl.modelBadge) (click to peek)"
+            $tL.Text = Lf '{0} · {1} (click to peek)' $idl.short $idl.modelBadge
             $tL.FontSize = 9.5; $tL.Foreground = New-WpfBrush '#FF9CA3AF'
             $tR = New-Object System.Windows.Controls.TextBlock
             $tR.Text = "$($idl.displayNum)$($idl.displayUnit)"
@@ -214,7 +222,15 @@ function Sync-WidgetUI {
     }
 
     $skinInfo = Get-ActiveSkin $cur.id
-    $UI.LineFooterLeft.Text = "$(if ($activeList.Count) { "$($activeList.Count) active" } else { 'all idle' }) · skin: $($skinInfo.id)"
+    $acct = $script:AccountState.data
+    if ($cur.id -eq 'claude' -and $script:Cfg.showAccount -and $acct) {
+        # Plan and account, like clawd-usage-winwidget; red when the login has expired
+        $UI.LineFooterLeft.Text = $(if ($acct.loggedIn) { "$($acct.plan) · $($acct.email)" } else { L 'Claude: not logged in - run claude /login' })
+        $UI.LineFooterLeft.Foreground = New-WpfBrush $(if ($acct.loggedIn) { '#FF71717A' } else { '#FFF87171' })
+    } else {
+        $UI.LineFooterLeft.Text = $(if ($activeList.Count) { Lf '{0} active · skin: {1}' $activeList.Count $skinInfo.id } else { Lf 'all idle · skin: {0}' $skinInfo.id })
+        $UI.LineFooterLeft.Foreground = New-WpfBrush '#FF71717A'
+    }
     $UI.LineStamp.Text      = (Get-Date -Format 'HH:mm:ss')
 
     # Update System Tray Badge
@@ -222,6 +238,70 @@ function Sync-WidgetUI {
     $trayTxt = $(if ($activeList.Count -eq 0) { '--' } else { "$($cur.pct)" })
     Set-TrayBadge $trayTxt $trayCol (Get-TrayTooltip $cur)
 }
+
+# Sessions hover list, service status line and the versions block (lib/online.ps1 data)
+function Update-OnlineUI($cur) {
+    # SESSIONS: hover for each session (working / waiting for what / idle) and its folder
+    $UI.SessionsRow.ToolTip = $(if ($cur.id -eq 'claude') { Format-SessionList $cur.sessionsList } else { $cur.sessionsTxt })
+
+    # Service status of the focused app, if it has a status page
+    if ($script:Cfg.showStatus -and $cur.statusPage) {
+        $svc = Format-ServiceStatus $script:NetFetch["status|$($cur.statusPage)"].data $cur.statusPage
+        $UI.ServiceRow.Visibility = 'Visible'
+        $UI.LineService.Text = $svc.text
+        $UI.ServiceDot.Fill  = New-WpfBrush $svc.color
+        $UI.ServiceRow.ToolTip = $svc.tip
+        $UI.ServiceRow.Tag = $cur.statusPage
+    } else {
+        $UI.ServiceRow.Visibility = 'Collapsed'
+    }
+
+    # Versions: Claude Code (yellow when an update is out) and this widget
+    $loc = $script:ClaudeVer.local
+    $latest = $script:NetFetch['claude-latest'].data
+    if ($loc) {
+        if (Test-NewerVersion $latest $loc) {
+            $UI.LineClaudeVer.Text = Lf 'Claude Code {0} → {1} · click to update' $loc $latest
+            $UI.LineClaudeVer.Foreground = New-WpfBrush '#FFFBBF24'
+            $items = Get-ClaudeChanges $loc $latest
+            $lines = $(if ($null -eq $items) { @(L 'Loading what''s new...') } elseif (-not $items.Count) { @(L 'No changelog entries yet.') }
+                       else { @($items | Select-Object -First 25 | ForEach-Object { "• $_" }) + $(if ($items.Count -gt 25) { Lf '...and {0} more' ($items.Count - 25) } else { @() }) })
+            $UI.LineClaudeVer.ToolTip = (@((Lf 'What''s new since {0}' $loc), '') + $lines + @('', (L 'Click to run claude update'))) -join "`n"
+        } else {
+            $UI.LineClaudeVer.Text = $(if ($latest) { Lf 'Claude Code {0} (up to date)' $loc } else { "Claude Code $loc" })
+            $UI.LineClaudeVer.Foreground = New-WpfBrush '#FF8B8B94'
+            $UI.LineClaudeVer.ToolTip = L 'Click to open the Claude Code changelog'
+        }
+    } else {
+        $UI.LineClaudeVer.Text = $(if ($script:ClaudeState.exe) { L 'Claude Code: checking version...' } else { L 'Claude Code: not installed' })
+        $UI.LineClaudeVer.ToolTip = $null
+    }
+    $rel = $script:NetFetch['widget-release'].data
+    if ($rel -and (Test-NewerVersion $rel.ver $WidgetVersion) -and $script:Cfg.checkWidgetUpdates) {
+        $dl = $script:WidgetUpd
+        $UI.LineWidgetVer.Text = $(if ($dl.dl -and -not $dl.dl.IsCompleted) { Lf 'Downloading AI Usage Widget {0}...' $rel.ver }
+                                   elseif ($dl.failed) { Lf 'AI Usage Widget {0}: {1} - click to retry' $rel.ver $dl.failed }
+                                   else { Lf 'AI Usage Widget {0} is out (you have {1}) - click to update' $rel.ver $WidgetVersion })
+        $UI.LineWidgetVer.Foreground = New-WpfBrush '#FFFBBF24'
+        $UI.LineWidgetVer.ToolTip = (@((Lf 'What''s new in {0}' $rel.ver), '') + @($rel.notes | Select-Object -First 20) + @('',
+            $(if (Test-WidgetGitCopy) { L 'This is a git copy: click to open the release page' } else { L 'Click to download and install it; your settings stay' }))) -join "`n"
+    } else {
+        $UI.LineWidgetVer.Text = $(if ($rel) { Lf 'AI Usage Widget {0} (up to date)' $WidgetVersion } else { "AI Usage Widget $WidgetVersion" })
+        $UI.LineWidgetVer.Foreground = New-WpfBrush '#FF8B8B94'
+        $UI.LineWidgetVer.ToolTip = L 'Click to open the releases page'
+    }
+}
+
+$UI.ServiceRow.add_MouseLeftButtonUp({ param($sender, $e) if ($sender.Tag) { Start-Process ([string]$sender.Tag) } })
+$UI.LineClaudeVer.add_MouseLeftButtonUp({
+    if (Test-NewerVersion $script:NetFetch['claude-latest'].data $script:ClaudeVer.local) { Start-ClaudeUpdate }
+    else { Start-Process $ClaudeChangelogPage }
+})
+$UI.LineWidgetVer.add_MouseLeftButtonUp({
+    $rel = $script:NetFetch['widget-release'].data
+    if ($rel -and (Test-NewerVersion $rel.ver $WidgetVersion)) { Start-WidgetUpdate $rel }
+    else { Start-Process "https://github.com/$($script:Cfg.updateRepo)/releases" }
+})
 
 # Wire interactive buttons on Floating Card
 $UI.BtnSettings.add_MouseLeftButtonUp({ Show-SettingsDialog })
@@ -252,6 +332,7 @@ $UI.MascotArea.add_MouseRightButtonUp({ Open-MascotContextMenu })
 
 # Initial telemetry collection & window show
 Update-AllProviders
+Update-OnlineProbes
 Sync-WidgetUI
 
 if ($script:Cfg.showPill) {
@@ -309,7 +390,7 @@ $animTimer.add_Tick({
 
     if (-not $win.IsVisible) { return }
     $curSnap = $script:Snapshots[$script:FocusedApp]
-    if ($script:Cfg.showSky)    { Step-SkyScene $script:FocusedApp }        # hidden blocks cost nothing
+    if ($script:Cfg.showSky)    { Step-CardSky $script:FocusedApp }         # hidden blocks cost nothing
     if ($script:Cfg.showMascot) { Step-Mascot $script:FocusedApp $curSnap }
 })
 $animTimer.Start()
@@ -327,6 +408,10 @@ $refreshTimer.Interval = [TimeSpan]::FromSeconds([math]::Max(3, [int]$script:Cfg
 $refreshTimer.add_Tick({
     if (Test-ConfigChanged) { Apply-WindowPrefs }
     Update-AllProviders
+    Update-OnlineProbes   # status pages, account, versions, widget release (all in the background)
+    Update-HistorySamples # one sample per real reading, for the 7-day chart
+    Update-Weather        # live weather for the real sky (background, every weatherIntervalSeconds)
+    Update-PanelTick      # Clawd's panel: reminders, tasks, actions, tips, badge (lib/panel-host.ps1)
     Sync-WidgetUI
     Update-LimitAlerts
     # Hand unused memory back to Windows: shortly after start, then every ~2 minutes
@@ -389,7 +474,7 @@ if ($env:AIW_SMOKE -eq '1') {
                 $script:Mz.act        = $null
                 Sync-WidgetUI
                 for ($step = 0; $step -lt 4; $step++) {
-                    Step-SkyScene $aid
+                    Step-CardSky $aid
                     Step-Mascot $aid $script:Snapshots[$aid]
                 }
                 & $saveWindowPng $win ([System.IO.Path]::Combine($env:AIW_SCREENSHOT_DIR, "card-$aid.png"))
