@@ -2,6 +2,30 @@
 
 A lightweight, zero-dependency **Windows 11 PowerShell + WPF** taskbar pill and floating desktop widget inspired by [`Enhed/clawd-usage-winwidget`](https://github.com/Enhed/clawd-usage-winwidget).
 
+**[Download the installer](https://github.com/NithishRamamourthy/AI-Usage-Widget/releases/latest)** (Windows 10/11, no admin needed)
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/media/petting.gif" alt="Petting the Claude mascot on the usage card" width="360">
+  &nbsp;
+  <img src="docs/media/settings.png" alt="Settings window" width="300">
+</p>
+
+**Taskbar pill**: pets walk while their app is busy. Four styles to choose from in Settings:
+
+| Terrarium (animated) | Mascots + bars | Rings | Capsules |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/media/pill-terrarium.gif" alt="Terrarium pill style with walking pets" width="200"> | <img src="docs/media/pill-mascot-bars.png" alt="Mascots and bars pill style" width="200"> | <img src="docs/media/pill-rings.png" alt="Rings pill style" width="200"> | <img src="docs/media/pill-capsules.png" alt="Capsules pill style" width="200"> |
+
+**Usage cards**, one per app:
+
+| Claude | Antigravity | Codex | OpenChamber |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/media/card-claude.png" alt="Claude usage card" width="200"> | <img src="docs/media/card-antigravity.png" alt="Antigravity usage card" width="200"> | <img src="docs/media/card-codex.png" alt="Codex usage card" width="200"> | <img src="docs/media/card-openchamber.png" alt="OpenChamber usage card" width="200"> |
+
+To regenerate these after changing the widget: `powershell -ExecutionPolicy Bypass -File tools\capture-media.ps1`
+
 ## Key Features
 - **Active-Only Taskbar Pill**: Sits right above the Windows 11 system tray (`WS_EX_NOACTIVATE` — never steals focus) and dynamically resizes to show **only the AI apps currently active**.
 - **Live Active Model Badges**: Automatically detects the exact model you're running inside each app:
