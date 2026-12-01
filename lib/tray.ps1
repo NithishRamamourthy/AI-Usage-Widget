@@ -1,10 +1,27 @@
-# ------------------------------------------------------------------- tray ----
+﻿# ------------------------------------------------------------------- tray ----
 # Dynamic system tray icon + right-click menu + Mascot developer/skin context menu.
 
 $script:Notify = New-Object System.Windows.Forms.NotifyIcon
 $script:Notify.Text    = 'AI Usage Taskbar Widget'
 $script:Notify.Visible = $true
 $script:LastIconHandle = [IntPtr]::Zero
+
+# "Claude: 55% (OPUS 5.5) · resets in 2h 10m", or "· resets 14:50" / "tmrw 01:00" with
+# trayResetClock. Windows cuts tray tooltips at 63 characters.
+function Get-TrayTooltip($snap) {
+    $name = (Get-Culture).TextInfo.ToTitleCase((([string]$snap.title) -replace '\s*USAGE$', '').ToLower())
+    $tip = "${name}: $($snap.displayNum)$($snap.displayUnit) ($($snap.modelBadge))"
+    $r = $snap.resetAt
+    if ($r -is [datetime] -and $r -gt (Get-Date)) {
+        if ($script:Cfg.trayResetClock) {
+            $day = $(if ($r.Date -eq (Get-Date).Date) { '' } elseif ($r.Date -eq (Get-Date).Date.AddDays(1)) { 'tmrw ' } else { $r.ToString('ddd ') })
+            $tip += " · resets $day$($r.ToString('HH:mm'))"
+        } else {
+            $tip += " · resets in $(Format-ResetSpan $r)"
+        }
+    }
+    return $tip
+}
 
 function Set-TrayBadge([string]$text, [System.Drawing.Color]$color, [string]$tooltip) {
     $bmp = New-Object System.Drawing.Bitmap 32, 32

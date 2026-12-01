@@ -20,6 +20,12 @@ $DefaultConfig = [ordered]@{
     hideFlyoutOnOutsideClick   = $true   # clicking anywhere outside the widget hides the card
     pillShowWeekly             = $false  # pill: $false = 5-hour usage only, $true = 5-hour + weekly (e.g. "42%·79%")
     mascotsRestWhenIdle        = $true   # mascots stand still while no app is working on a task
+    accent                     = $null   # your own accent colour (#RRGGBB) for the cards' weekly bar; empty = theme's
+    trayResetClock             = $false  # tray tooltip: reset as clock time (resets 14:50) instead of a countdown
+    showMascot                 = $true   # card: the pet
+    showSky                    = $true   # card: the sky behind the pet
+    showSessions               = $true   # card: the sessions line
+    showStats                  = $true   # card details: the 24h / 7d stats
     petOrder                   = 'cycle' # petting plays: 'cycle' = every animation in order, 'random' = random (never the same twice in a row)
     notifyOnLimits             = $true   # Windows notification when a real limit crosses warnPercent / critPercent
     showFlyoutOnStart          = $true

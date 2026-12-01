@@ -167,7 +167,8 @@ function Sync-WidgetUI {
     $UI.LblRow1.Text           = $cur.row1Lbl
     $UI.ValRow1.Text           = $cur.row1Val
     $UI.BarRow1.Width          = [math]::Max(0.0, [math]::Min($BarMaxWidth, $BarMaxWidth * ($cur.row1Pct / 100.0)))
-    $UI.BarRow1.Background     = New-WpfBrush $cur.row1Color
+    # Your accent colour (Settings > Look) replaces the theme's on the second bar (usually the week)
+    $UI.BarRow1.Background     = New-WpfBrush $(if ($script:Cfg.accent) { '#FF' + ([string]$script:Cfg.accent).TrimStart('#') } else { $cur.row1Color })
 
     $UI.LblRow2.Text           = $cur.row2Lbl
     $UI.ValRow2.Text           = $cur.row2Val
@@ -219,7 +220,7 @@ function Sync-WidgetUI {
     # Update System Tray Badge
     $trayCol = [System.Drawing.ColorTranslator]::FromHtml('#' + $heroHex.Substring(3))
     $trayTxt = $(if ($activeList.Count -eq 0) { '--' } else { "$($cur.pct)" })
-    Set-TrayBadge $trayTxt $trayCol "$($cur.title): $($cur.displayNum)$($cur.displayUnit) ($($cur.modelBadge))"
+    Set-TrayBadge $trayTxt $trayCol (Get-TrayTooltip $cur)
 }
 
 # Wire interactive buttons on Floating Card
@@ -308,8 +309,8 @@ $animTimer.add_Tick({
 
     if (-not $win.IsVisible) { return }
     $curSnap = $script:Snapshots[$script:FocusedApp]
-    Step-SkyScene $script:FocusedApp
-    Step-Mascot $script:FocusedApp $curSnap
+    if ($script:Cfg.showSky)    { Step-SkyScene $script:FocusedApp }        # hidden blocks cost nothing
+    if ($script:Cfg.showMascot) { Step-Mascot $script:FocusedApp $curSnap }
 })
 $animTimer.Start()
 if (-not $env:AIW_SMOKE) {

@@ -3,130 +3,211 @@
         Title="Widget Customization" WindowStyle="None" AllowsTransparency="True"
         Background="Transparent" ShowInTaskbar="False" Topmost="True"
         SizeToContent="WidthAndHeight" ResizeMode="NoResize" WindowStartupLocation="CenterScreen">
+  <!-- Tabs like clawd-usage-winwidget: Look / Window / Pets / Apps; lib/settings.ps1 switches pages -->
+  <Window.Resources>
+    <Style x:Key="Tab" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe UI"/>
+      <Setter Property="FontSize" Value="10.5"/>
+      <Setter Property="Margin" Value="0,0,14,0"/>
+      <Setter Property="Padding" Value="0,0,0,4"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="#FF8B8B94"/>
+    </Style>
+    <Style x:Key="Section" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe UI"/>
+      <Setter Property="FontSize" Value="9"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="#FF8B8B94"/>
+      <Setter Property="Margin" Value="0,2,0,3"/>
+    </Style>
+    <Style x:Key="RowLabel" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="Foreground" Value="#FFD4D4D8"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="Hint" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="9.5"/>
+      <Setter Property="Foreground" Value="#FF8B8B94"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style TargetType="CheckBox">
+      <Setter Property="Foreground" Value="#FFD4D4D8"/>
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="Margin" Value="0,0,0,4"/>
+    </Style>
+    <Style TargetType="ComboBox">
+      <Setter Property="FontSize" Value="11"/>
+    </Style>
+  </Window.Resources>
+
   <Border CornerRadius="10" Background="#FF1A1A1E" BorderBrush="#38FFFFFF" BorderThickness="1"
-          Padding="14,12,14,14" Width="320" Margin="10">
+          Padding="14,12,14,14" Width="330" Margin="10">
     <Border.Effect>
       <DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.6" Color="Black"/>
     </Border.Effect>
     <StackPanel>
-      <Grid Margin="0,0,0,10">
+      <Grid Margin="0,0,0,8">
         <TextBlock Text="CUSTOMIZE WIDGET &amp; APPS" FontFamily="Segoe UI" FontSize="10.5"
                    FontWeight="Bold" Foreground="#FFE4E4E7" VerticalAlignment="Center"/>
         <TextBlock x:Name="BtnCloseSettings" Text="&#x2715;" FontSize="11" Foreground="#FF8B8B94"
                    HorizontalAlignment="Right" Cursor="Hand"/>
       </Grid>
 
-      <TextBlock Text="TASKBAR PILL STYLE" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold"
-                 Foreground="#FF8B8B94" Margin="0,0,0,3"/>
-      <ComboBox x:Name="CmbPillStyle" Margin="0,0,0,8" FontSize="11"/>
-
-      <TextBlock Text="GLOBAL THEME" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold"
-                 Foreground="#FF8B8B94" Margin="0,0,0,3"/>
-      <ComboBox x:Name="CmbTheme" Margin="0,0,0,8" FontSize="11"/>
-
-      <Grid Margin="0,0,0,8">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
-        <StackPanel Margin="0,0,6,0">
-          <TextBlock Text="WINDOW SCALE" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold"
-                     Foreground="#FF8B8B94" Margin="0,0,0,3"/>
-          <ComboBox x:Name="CmbScale" FontSize="11"/>
-        </StackPanel>
-        <StackPanel Grid.Column="1" Margin="6,0,0,0">
-          <TextBlock Text="WHEN ALL IDLE" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold"
-                     Foreground="#FF8B8B94" Margin="0,0,0,3"/>
-          <ComboBox x:Name="CmbIdle" FontSize="11"/>
+      <!-- tabs: the active one is white and underlined -->
+      <Grid Margin="0,0,0,10">
+        <Border Background="#1AFFFFFF" Height="1" VerticalAlignment="Bottom"/>
+        <StackPanel Orientation="Horizontal">
+          <TextBlock x:Name="TabLook"   Text="Look"   Style="{StaticResource Tab}"/>
+          <TextBlock x:Name="TabWindow" Text="Window" Style="{StaticResource Tab}"/>
+          <TextBlock x:Name="TabPets"   Text="Pets"   Style="{StaticResource Tab}"/>
+          <TextBlock x:Name="TabApps"   Text="Apps"   Style="{StaticResource Tab}"/>
         </StackPanel>
       </Grid>
 
-      <Border Background="#1FFFFFFF" Height="1" Margin="0,2,0,8"/>
+      <ScrollViewer MaxHeight="470" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid>
+          <!-- ===================================================== LOOK -->
+          <StackPanel x:Name="PageLook">
+            <TextBlock Text="TASKBAR PILL STYLE" Style="{StaticResource Section}"/>
+            <ComboBox x:Name="CmbPillStyle" Margin="0,0,0,8"/>
 
-      <TextBlock Text="BEHAVIOUR" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold"
-                 Foreground="#FF8B8B94" Margin="0,0,0,3"/>
-      <Grid Margin="0,0,0,6">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="Auto"/>
-        </Grid.ColumnDefinitions>
-        <TextBlock Text="Pill with auto-hide taskbar" FontSize="11" Foreground="#FFD4D4D8" VerticalAlignment="Center"/>
-        <ComboBox x:Name="CmbAutoHide" Grid.Column="1" Width="140" FontSize="11"/>
-      </Grid>
-      <Grid Margin="0,0,0,6">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="Auto"/>
-        </Grid.ColumnDefinitions>
-        <TextBlock Text="Pill shows" FontSize="11" Foreground="#FFD4D4D8" VerticalAlignment="Center"/>
-        <ComboBox x:Name="CmbPillLimits" Grid.Column="1" Width="140" FontSize="11"/>
-      </Grid>
-      <CheckBox x:Name="ChkOutsideClick" Content="Hide card when I click outside it" Foreground="#FFD4D4D8"
-                FontSize="11" Margin="0,0,0,4"/>
-      <CheckBox x:Name="ChkNotify" Content="Notify me near my limits" Foreground="#FFD4D4D8"
-                FontSize="11" Margin="0,0,0,8"/>
+            <TextBlock Text="THEME" Style="{StaticResource Section}"/>
+            <ComboBox x:Name="CmbTheme" Margin="0,0,0,8"/>
 
-      <Border Background="#1FFFFFFF" Height="1" Margin="0,2,0,8"/>
+            <TextBlock Text="ACCENT COLOUR" Style="{StaticResource Section}"/>
+            <Grid Margin="0,0,0,2">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <ComboBox x:Name="CmbAccent"/>
+              <TextBox x:Name="TxtAccent" Grid.Column="1" Width="82" Margin="6,0,0,0" FontSize="11"
+                       FontFamily="Consolas" VerticalContentAlignment="Center" ToolTip="Your own colour as #RRGGBB"/>
+            </Grid>
+            <TextBlock Text="Colours the weekly bar on the cards. Pick Custom and type #RRGGBB for your own."
+                       Style="{StaticResource Hint}" Margin="0,0,0,8"/>
 
-      <TextBlock Text="PETS" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold"
-                 Foreground="#FF8B8B94" Margin="0,0,0,3"/>
-      <CheckBox x:Name="ChkRest" Content="Pets move only while their app is busy" Foreground="#FFD4D4D8"
-                FontSize="11" Margin="0,0,0,2"/>
-      <TextBlock Text="Untick to let every pet walk around all the time. Petting always works."
-                 FontSize="9.5" Foreground="#FF8B8B94" Margin="20,0,0,6" TextWrapping="Wrap"/>
-      <Grid Margin="0,0,0,8">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="Auto"/>
-        </Grid.ColumnDefinitions>
-        <TextBlock Text="Petting plays" FontSize="11" Foreground="#FFD4D4D8" VerticalAlignment="Center"/>
-        <ComboBox x:Name="CmbPetOrder" Grid.Column="1" Width="140" FontSize="11"/>
-      </Grid>
+            <TextBlock Text="WINDOW SCALE" Style="{StaticResource Section}"/>
+            <ComboBox x:Name="CmbScale" Margin="0,0,0,4"/>
+          </StackPanel>
 
-      <Border Background="#1FFFFFFF" Height="1" Margin="0,2,0,8"/>
+          <!-- ===================================================== WINDOW -->
+          <StackPanel x:Name="PageWindow" Visibility="Collapsed">
+            <TextBlock Text="CARD WINDOW" Style="{StaticResource Section}"/>
+            <Grid Margin="0,0,0,6">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="Opacity" Style="{StaticResource RowLabel}"/>
+              <ComboBox x:Name="CmbOpacity" Grid.Column="1" Width="140"/>
+            </Grid>
+            <CheckBox x:Name="ChkTopmost" Content="Keep the card above other windows"/>
+            <CheckBox x:Name="ChkOutsideClick" Content="Hide card when I click outside it" Margin="0,0,0,8"/>
 
-      <TextBlock Text="PER-APP CUSTOMIZATION" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold"
-                 Foreground="#FF8B8B94" Margin="0,0,0,3"/>
-      <ComboBox x:Name="CmbApp" Margin="0,0,0,8" FontSize="11"/>
+            <TextBlock Text="SHOW ON THE CARD" Style="{StaticResource Section}"/>
+            <CheckBox x:Name="ChkShowMascot"   Content="Pet"/>
+            <CheckBox x:Name="ChkShowSky"      Content="Sky behind the pet"/>
+            <CheckBox x:Name="ChkShowSessions" Content="Sessions line"/>
+            <CheckBox x:Name="ChkShowStats"    Content="24h / 7d stats in the details" Margin="0,0,0,8"/>
 
-      <Grid Margin="0,0,0,8">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
-        <StackPanel Margin="0,0,6,0">
-          <TextBlock Text="MASCOT SKIN (skins/)" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold"
-                     Foreground="#FF8B8B94" Margin="0,0,0,3"/>
-          <ComboBox x:Name="CmbSkin" FontSize="11"/>
-        </StackPanel>
-        <StackPanel Grid.Column="1" Margin="6,0,0,0">
-          <TextBlock Text="SKY SCENE" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold"
-                     Foreground="#FF8B8B94" Margin="0,0,0,3"/>
-          <ComboBox x:Name="CmbScene" FontSize="11"/>
-        </StackPanel>
-      </Grid>
+            <TextBlock Text="TASKBAR PILL" Style="{StaticResource Section}"/>
+            <Grid Margin="0,0,0,6">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="Pill shows" Style="{StaticResource RowLabel}"/>
+              <ComboBox x:Name="CmbPillLimits" Grid.Column="1" Width="140"/>
+            </Grid>
+            <Grid Margin="0,0,0,6">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="With auto-hide taskbar" Style="{StaticResource RowLabel}"/>
+              <ComboBox x:Name="CmbAutoHide" Grid.Column="1" Width="140"/>
+            </Grid>
+            <Grid Margin="0,0,0,8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="When all apps are idle" Style="{StaticResource RowLabel}"/>
+              <ComboBox x:Name="CmbIdle" Grid.Column="1" Width="140"/>
+            </Grid>
 
-      <Grid Margin="0,0,0,8">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="Auto"/>
-        </Grid.ColumnDefinitions>
-        <TextBlock x:Name="LblMetric" Text="Headline number" FontSize="11" Foreground="#FFD4D4D8" VerticalAlignment="Center"/>
-        <ComboBox x:Name="CmbMetric" Grid.Column="1" Width="140" FontSize="11"/>
-      </Grid>
+            <TextBlock Text="TRAY &amp; ALERTS" Style="{StaticResource Section}"/>
+            <Grid Margin="0,0,0,6">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="Tray tooltip resets" Style="{StaticResource RowLabel}"/>
+              <ComboBox x:Name="CmbTrayClock" Grid.Column="1" Width="140"/>
+            </Grid>
+            <CheckBox x:Name="ChkNotify" Content="Notify me near my limits" Margin="0,0,0,4"/>
+          </StackPanel>
 
-      <CheckBox x:Name="ChkAppEnabled" Content="Track this app when active" Foreground="#FFD4D4D8"
-                FontSize="11" Margin="0,0,0,10"/>
+          <!-- ===================================================== PETS -->
+          <StackPanel x:Name="PagePets" Visibility="Collapsed">
+            <TextBlock Text="PETS" Style="{StaticResource Section}"/>
+            <CheckBox x:Name="ChkRest" Content="Pets move only while their app is busy" Margin="0,0,0,2"/>
+            <TextBlock Text="Untick to let every pet walk around all the time. Petting always works."
+                       Style="{StaticResource Hint}" Margin="20,0,0,8"/>
+            <Grid Margin="0,0,0,8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="Petting plays" Style="{StaticResource RowLabel}"/>
+              <ComboBox x:Name="CmbPetOrder" Grid.Column="1" Width="140"/>
+            </Grid>
+            <TextBlock Text="Each app's skin is set on the Apps tab." Style="{StaticResource Hint}"/>
+          </StackPanel>
 
+          <!-- ===================================================== APPS -->
+          <StackPanel x:Name="PageApps" Visibility="Collapsed">
+            <TextBlock Text="APP" Style="{StaticResource Section}"/>
+            <ComboBox x:Name="CmbApp" Margin="0,0,0,8"/>
+            <CheckBox x:Name="ChkAppEnabled" Content="Track this app when active" Margin="0,0,0,8"/>
+
+            <Grid Margin="0,0,0,8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,6,0">
+                <TextBlock Text="PET SKIN (skins/)" Style="{StaticResource Section}"/>
+                <ComboBox x:Name="CmbSkin"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Margin="6,0,0,0">
+                <TextBlock Text="SKY SCENE" Style="{StaticResource Section}"/>
+                <ComboBox x:Name="CmbScene"/>
+              </StackPanel>
+            </Grid>
+
+            <Grid Margin="0,0,0,8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock x:Name="LblMetric" Text="Headline number" Style="{StaticResource RowLabel}"/>
+              <ComboBox x:Name="CmbMetric" Grid.Column="1" Width="140"/>
+            </Grid>
+            <Button x:Name="BtnOpenSkins" Content="Open skins/ folder" Padding="8,4" FontSize="10.5"
+                    Cursor="Hand" HorizontalAlignment="Left"/>
+          </StackPanel>
+        </Grid>
+      </ScrollViewer>
+
+      <Border Background="#1AFFFFFF" Height="1" Margin="0,10,0,8"/>
       <Grid>
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto"/>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="Auto"/>
-        </Grid.ColumnDefinitions>
-        <Button x:Name="BtnOpenSkins" Content="Open skins/ folder" Padding="8,4" FontSize="10.5" Cursor="Hand"/>
-        <Button x:Name="BtnSaveSettings" Grid.Column="2" Content="Apply &amp; Save" Padding="12,4" FontSize="10.5"
-                FontWeight="SemiBold" Cursor="Hand"/>
+        <TextBlock x:Name="LblCredit" FontSize="9" Foreground="#FF6B7280" VerticalAlignment="Center" Cursor="Hand"
+                   Text="Based on clawd-usage-winwidget (MIT)" ToolTip="Open the original project on GitHub"/>
+        <Button x:Name="BtnSaveSettings" HorizontalAlignment="Right" Content="Apply &amp; Save" Padding="12,4"
+                FontSize="10.5" FontWeight="SemiBold" Cursor="Hand"/>
       </Grid>
     </StackPanel>
   </Border>

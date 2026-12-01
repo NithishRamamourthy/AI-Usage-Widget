@@ -119,6 +119,41 @@ Assert-Ui 'settings: reopening shows the saved choices' { Show-SettingsDialog } 
 $script:Set.sw.Close()
 $script:Cfg.pillShowWeekly = $false; $script:Cfg.petOrder = 'cycle'; $script:Cfg.mascotsRestWhenIdle = $true
 
+# ---- Tabbed Settings: tabs switch pages; new Window/Look options save and apply
+Assert-Ui 'settings: tabs switch pages' {
+    Show-SettingsDialog
+    Select-SettingsTab 'Window'
+} { $script:Set.pages['Window'].Visibility -eq 'Visible' -and $script:Set.pages['Look'].Visibility -eq 'Collapsed' }
+Assert-Ui 'settings: clicking a tab opens its page' {
+    Send-MouseClick $script:Set.tabs['Apps']
+} { $script:Set.pages['Apps'].Visibility -eq 'Visible' -and $script:Set.pages['Window'].Visibility -eq 'Collapsed' }
+Assert-Ui 'settings: window options and accent save and apply' {
+    Select-SettingsChoice $script:Set.cmbOpacity '0.9'
+    $script:Set.chkTopmost.IsChecked = $false
+    Select-SettingsChoice $script:Set.cmbTrayClock 'true'
+    $script:Set.chkShow['showMascot'].IsChecked = $false
+    Select-SettingsChoice $script:Set.cmbAccent 'custom'
+    $script:Set.txtAccent.Text = 'f472b6'
+    Send-ButtonClick ($script:SettingsWin.FindName('BtnSaveSettings'))
+} {
+    $script:Cfg.opacity -eq 0.9 -and -not $script:Cfg.topmost -and $script:Cfg.trayResetClock -and
+    -not $script:Cfg.showMascot -and $UI.MascotArea.Visibility -eq 'Collapsed' -and $script:Cfg.accent -eq '#F472B6' -and
+    $win.Opacity -eq 0.9
+}
+Assert-Ui 'settings: a bad accent falls back to the theme' {
+    Show-SettingsDialog
+    Select-SettingsChoice $script:Set.cmbAccent 'custom'
+    $script:Set.txtAccent.Text = 'not a colour'
+    Send-ButtonClick ($script:SettingsWin.FindName('BtnSaveSettings'))
+} { $null -eq $script:Cfg.accent }
+Assert-Ui 'tray tooltip: clock time or countdown' {
+    $script:TipSnap = @{ title = 'CLAUDE USAGE'; displayNum = '42'; displayUnit = '%'; modelBadge = 'OPUS'; resetAt = (Get-Date).Date.AddDays(1).AddHours(1) }
+    $script:Cfg.trayResetClock = $true;  $script:TipClock = Get-TrayTooltip $script:TipSnap
+    $script:Cfg.trayResetClock = $false; $script:TipCount = Get-TrayTooltip $script:TipSnap
+} { $script:TipClock -like 'Claude: 42% (OPUS) · resets tmrw 01:00' -and $script:TipCount -like 'Claude: 42% (OPUS) · resets in *' }
+$script:Cfg.opacity = 0.98; $script:Cfg.topmost = $true; $script:Cfg.showMascot = $true; $script:Cfg.accent = $null
+Apply-WindowPrefs
+
 Assert-Ui 'terrarium: pets stay strictly inside their own lane' {
     $script:Cfg.pillStyle = 'terrarium'
     Build-TaskbarPill (Get-ActiveSnapshots)

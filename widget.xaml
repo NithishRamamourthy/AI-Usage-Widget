@@ -134,7 +134,7 @@
         </Border>
 
         <!-- Sessions Summary Row -->
-        <Grid Margin="0,9,0,0">
+        <Grid x:Name="SessionsRow" Margin="0,9,0,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
@@ -161,12 +161,14 @@
         <StackPanel x:Name="DetailsPanel" Visibility="Collapsed" Margin="0,10,0,0">
           <Border Background="#1AFFFFFF" Height="1" Margin="0,0,0,8"/>
 
-          <TextBlock Text="LAST 24 HOURS · THIS PC" FontFamily="Segoe UI" FontSize="9"
-                     FontWeight="SemiBold" Foreground="#FF6B7280" Margin="0,0,0,3"/>
-          <TextBlock x:Name="LineDay1" Text="" FontFamily="Segoe UI" FontSize="10.5"
-                     Foreground="#FFD4D4D8" Margin="0,0,0,2" TextWrapping="Wrap"/>
-          <TextBlock x:Name="LineDay2" Text="" FontFamily="Segoe UI" FontSize="9.5"
-                     Foreground="#FF8B8B94" Margin="0,0,0,8" TextWrapping="Wrap"/>
+          <StackPanel x:Name="StatsBlock">
+            <TextBlock Text="LAST 24 HOURS · THIS PC" FontFamily="Segoe UI" FontSize="9"
+                       FontWeight="SemiBold" Foreground="#FF6B7280" Margin="0,0,0,3"/>
+            <TextBlock x:Name="LineDay1" Text="" FontFamily="Segoe UI" FontSize="10.5"
+                       Foreground="#FFD4D4D8" Margin="0,0,0,2" TextWrapping="Wrap"/>
+            <TextBlock x:Name="LineDay2" Text="" FontFamily="Segoe UI" FontSize="9.5"
+                       Foreground="#FF8B8B94" Margin="0,0,0,8" TextWrapping="Wrap"/>
+          </StackPanel>
 
           <TextBlock Text="IDLE APPS (HIDDEN FROM PILL)" FontFamily="Segoe UI" FontSize="9"
                      FontWeight="SemiBold" Foreground="#FF6B7280" Margin="0,0,0,4"/>

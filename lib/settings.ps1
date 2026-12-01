@@ -61,6 +61,28 @@ function Set-SettingsEditApp([string]$aid) {
     }
 }
 
+# Accent presets (label, #RRGGBB); '' = the theme's own colours
+$AccentPresets = @(
+    @('Theme default', ''), @('Pink', '#F472B6'), @('Sky blue', '#60A5FA'), @('Mint', '#34D399'),
+    @('Amber', '#FBBF24'), @('Violet', '#A78BFA'), @('Coral', '#F87171')
+)
+
+# Show one tab's page; the active tab is white and underlined. Remembered while the widget runs.
+$script:SettingsLastTab = 'Look'
+function Select-SettingsTab([string]$name) {
+    $st = $script:Set
+    if (-not $st -or -not $st.pages.ContainsKey($name)) { return }
+    foreach ($tn in @($st.tabs.Keys)) {
+        $on = ($tn -eq $name)
+        $st.pages[$tn].Visibility = $(if ($on) { 'Visible' } else { 'Collapsed' })
+        $st.tabs[$tn].Foreground = New-WpfBrush $(if ($on) { '#FFFFFFFF' } else { '#FF8B8B94' })
+        # Assigned directly: $(...) would unroll the decoration collection and break the assignment
+        if ($on) { $st.tabs[$tn].TextDecorations = [System.Windows.TextDecorations]::Underline }
+        else     { $st.tabs[$tn].TextDecorations = $null }
+    }
+    $script:SettingsLastTab = $name
+}
+
 function Show-SettingsDialog {
     if ($script:SettingsWin -and $script:SettingsWin.IsVisible) {
         $script:SettingsWin.Activate()
@@ -88,6 +110,45 @@ function Show-SettingsDialog {
     $cmbPillLim   = $sw.FindName('CmbPillLimits')
     $cmbPetOrder  = $sw.FindName('CmbPetOrder')
     $chkRest      = $sw.FindName('ChkRest')
+    $cmbAccent    = $sw.FindName('CmbAccent')
+    $txtAccent    = $sw.FindName('TxtAccent')
+    $cmbOpacity   = $sw.FindName('CmbOpacity')
+    $chkTopmost   = $sw.FindName('ChkTopmost')
+    $cmbTrayClock = $sw.FindName('CmbTrayClock')
+    $chkShow = @{
+        showMascot   = $sw.FindName('ChkShowMascot')
+        showSky      = $sw.FindName('ChkShowSky')
+        showSessions = $sw.FindName('ChkShowSessions')
+        showStats    = $sw.FindName('ChkShowStats')
+    }
+
+    # Accent colour: theme default, presets, or your own #RRGGBB
+    foreach ($a in $AccentPresets) { [void]$cmbAccent.Items.Add((New-SettingsChoice $a[0] $a[1])) }
+    [void]$cmbAccent.Items.Add((New-SettingsChoice 'Custom' 'custom'))
+    $curAccent = [string]$script:Cfg.accent
+    $preset = @($AccentPresets | Where-Object { $_[1] -eq $curAccent })
+    if (-not $curAccent) { Select-SettingsChoice $cmbAccent '' }
+    elseif ($preset.Count) { Select-SettingsChoice $cmbAccent $curAccent }
+    else { Select-SettingsChoice $cmbAccent 'custom' }
+    $txtAccent.Text = $curAccent
+    $txtAccent.IsEnabled = ([string]$cmbAccent.SelectedItem.Tag -eq 'custom')
+    $cmbAccent.add_SelectionChanged({
+        $st = $script:Set; if (-not $st) { return }
+        $tag = [string]$st.cmbAccent.SelectedItem.Tag
+        $st.txtAccent.IsEnabled = ($tag -eq 'custom')
+        if ($tag -ne 'custom') { $st.txtAccent.Text = $tag }
+    })
+
+    # Window
+    foreach ($op in 100, 95, 90, 85, 80, 70, 60) { [void]$cmbOpacity.Items.Add((New-SettingsChoice "$op%" ([string]($op / 100.0)))) }
+    $curOp = [string]([math]::Round([double]$script:Cfg.opacity, 2))
+    if (-not @($cmbOpacity.Items | Where-Object { $_.Tag -eq $curOp }).Count) { [void]$cmbOpacity.Items.Add((New-SettingsChoice "$([int]([double]$curOp * 100))%" $curOp)) }
+    Select-SettingsChoice $cmbOpacity $curOp
+    $chkTopmost.IsChecked = [bool]$script:Cfg.topmost
+    [void]$cmbTrayClock.Items.Add((New-SettingsChoice 'as a countdown' 'false'))
+    [void]$cmbTrayClock.Items.Add((New-SettingsChoice 'as clock times' 'true'))
+    Select-SettingsChoice $cmbTrayClock $(if ($script:Cfg.trayResetClock) { 'true' } else { 'false' })
+    foreach ($k in $chkShow.Keys) { $chkShow[$k].IsChecked = [bool]$script:Cfg[$k] }
 
     # Taskbar Pill Style (#5 default, plus #1, #3, #4)
     [void]$cmbPillStyle.Items.Add((New-SettingsChoice 'Mini Mascot Terrarium (#5)' 'terrarium'))
@@ -152,7 +213,20 @@ function Show-SettingsDialog {
         cmbAutoHide = $cmbAutoHide; chkOutside = $chkOutside
         chkNotify = $chkNotify; cmbMetric = $cmbMetric
         cmbPillLim = $cmbPillLim; cmbPetOrder = $cmbPetOrder; chkRest = $chkRest
+        cmbAccent = $cmbAccent; txtAccent = $txtAccent; cmbOpacity = $cmbOpacity; chkTopmost = $chkTopmost
+        cmbTrayClock = $cmbTrayClock; chkShow = $chkShow
+        tabs = [ordered]@{ Look = $sw.FindName('TabLook'); Window = $sw.FindName('TabWindow'); Pets = $sw.FindName('TabPets'); Apps = $sw.FindName('TabApps') }
+        pages = @{ Look = $sw.FindName('PageLook'); Window = $sw.FindName('PageWindow'); Pets = $sw.FindName('PagePets'); Apps = $sw.FindName('PageApps') }
     }
+
+    # Tabs: the page name travels in Tag (handlers can't see this function's locals)
+    foreach ($tn in @($script:Set.tabs.Keys)) {
+        $script:Set.tabs[$tn].Tag = $tn
+        $script:Set.tabs[$tn].add_MouseLeftButtonUp({ param($sender, $e) Select-SettingsTab ([string]$sender.Tag) })
+    }
+    Select-SettingsTab $(if ($script:SettingsLastTab) { $script:SettingsLastTab } else { 'Look' })
+
+    $sw.FindName('LblCredit').add_MouseLeftButtonUp({ Start-Process 'https://github.com/Enhed/clawd-usage-winwidget' })
 
     $cmbApp.add_SelectionChanged({
         if ($script:Set -and $script:Set.cmbApp.SelectedItem) {
@@ -182,6 +256,13 @@ function Show-SettingsDialog {
         $script:Cfg.pillShowWeekly           = ([string]$st.cmbPillLim.SelectedItem.Tag -eq 'true')
         $script:Cfg.petOrder                 = [string]$st.cmbPetOrder.SelectedItem.Tag
         $script:Cfg.mascotsRestWhenIdle      = [bool]$st.chkRest.IsChecked
+        $script:Cfg.opacity                  = [double]$st.cmbOpacity.SelectedItem.Tag
+        $script:Cfg.topmost                  = [bool]$st.chkTopmost.IsChecked
+        $script:Cfg.trayResetClock           = ([string]$st.cmbTrayClock.SelectedItem.Tag -eq 'true')
+        foreach ($k in $st.chkShow.Keys) { $script:Cfg[$k] = [bool]$st.chkShow[$k].IsChecked }
+        $acc = ([string]$st.txtAccent.Text).Trim()
+        if ($acc -and $acc -notmatch '^#') { $acc = "#$acc" }
+        $script:Cfg.accent = $(if ($acc -match '^#([0-9A-Fa-f]{6})$') { $acc.ToUpper() } else { $null })   # anything else: theme default
         foreach ($aid in $st.draftApps.Keys) {
             if (-not $script:Cfg.apps.Contains($aid)) { $script:Cfg.apps[$aid] = [ordered]@{} }
             $script:Cfg.apps[$aid].enabled = $st.draftApps[$aid].enabled

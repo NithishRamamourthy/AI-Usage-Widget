@@ -69,6 +69,7 @@ That produces `dist\AIUsageWidget-Setup.exe`. Running it installs for the curren
 - **Petting** plays every animation in order by default; Settings > *Petting plays* > "A random animation" picks at random, never the same one twice in a row (`"petOrder"`).
 - **Limit notifications**: a Windows notification when a real limit crosses `warnPercent` (65) and again at `critPercent` (85). Each fires once per window and re-arms after the limit resets (`"notifyOnLimits"`).
 - **Real limits vs. estimates**: numbers starting with `~` are estimates from local logs against your own `dailyTokenTarget` (Antigravity always; Codex until its CLI has logged rate limits; OpenChamber when nothing is spent). Estimates never trigger notifications.
+- **Settings window tabs** — *Look* (pill style, theme, accent colour, scale), *Window* (opacity, always on top, click-outside, which blocks the card shows, pill and tray options, notifications), *Pets* and *Apps* (per-app tracking, skin, sky, headline number). New keys: `accent`, `trayResetClock`, `showMascot`, `showSky`, `showSessions`, `showStats`.
 - All of the above are also in the **`⚙` Settings window** (Behaviour section, plus a per-app *Headline number* choice for Claude: session or week).
 
 ## Testing
@@ -113,3 +114,6 @@ Copy [`themes/custom-example.json`](./themes/custom-example.json) to e.g. `theme
 
 ### 3. Adding Another AI App (`providers/<newapp>.ps1`)
 Drop any new `<app>.ps1` file into [`providers/`](./providers/) calling `Register-UsageProvider @{ id = '...'; short = '...'; title = '...'; pillColor = '...'; collect = { ... } }` — `lib/providers.ps1` auto-discovers it on launch.
+
+## Credits
+Based on [clawd-usage-winwidget](https://github.com/Enhed/clawd-usage-winwidget) by Enhed (MIT). Its licence and notice are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Clawd and Claude are Anthropic's; this project is not affiliated with Anthropic.
